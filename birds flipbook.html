@@ -1,0 +1,3364 @@
+```html
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>પાઠ ૧૭: કેટલાંક પક્ષીઓની વિશેષતાઓ - 3D ફ્લિપબુક</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for crisp Gujarati Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Vadodara:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --paper-bg: #fdfbf7;
+            --paper-border: #e6dec8;
+            --book-cover: #1b4332;
+            --accent-gold: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans Gujarati', 'Hind Vadodara', sans-serif;
+            background: radial-gradient(circle at center, #5c4033 0%, #3b261d 60%, #241610 100%);
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Subtle wood grain texture overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0.02) 0px,
+                rgba(255, 255, 255, 0.02) 2px,
+                transparent 2px,
+                transparent 12px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 3D Perspective Stage */
+        .book-stage {
+            perspective: 2400px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Book Wrapper */
+        .book-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            height: 620px;
+            max-height: 78vh;
+            transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            transform-style: preserve-3d;
+        }
+
+        @media (max-width: 768px) {
+            .book-container {
+                height: 76vh;
+                max-height: 680px;
+            }
+        }
+
+        /* Individual 3D Sheet (Front + Back) */
+        .sheet {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: pointer;
+        }
+
+        /* Mobile Single-Page Adaptive Mode */
+        @media (max-width: 768px) {
+            .sheet {
+                width: 100%;
+                left: 0;
+                right: auto;
+                transform-origin: left center;
+            }
+        }
+
+        .sheet.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        @media (max-width: 768px) {
+            .sheet.flipped {
+                transform: rotateY(-105deg) translateX(-15%);
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        /* Front and Back Faces of a Sheet */
+        .page-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            background-color: var(--paper-bg);
+            background-image: 
+                radial-gradient(rgba(180, 160, 120, 0.12) 1px, transparent 0),
+                linear-gradient(to right, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.01) 6%, transparent 15%);
+            background-size: 20px 20px, 100% 100%;
+            border: 1px solid var(--paper-border);
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+
+        /* Front Face (Right Side in Desktop) */
+        .page-front {
+            border-radius: 4px 16px 16px 4px;
+            box-shadow: inset 12px 0 20px -10px rgba(0,0,0,0.18), 5px 8px 20px rgba(0,0,0,0.25);
+        }
+
+        /* Back Face (Left Side in Desktop when flipped) */
+        .page-back {
+            transform: rotateY(180deg);
+            border-radius: 16px 4px 4px 16px;
+            background-image: 
+                radial-gradient(rgba(180, 160, 120, 0.12) 1px, transparent 0),
+                linear-gradient(to left, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.01) 6%, transparent 15%);
+            box-shadow: inset -12px 0 20px -10px rgba(0,0,0,0.18), -5px 8px 20px rgba(0,0,0,0.25);
+        }
+
+        @media (max-width: 768px) {
+            .page-front {
+                border-radius: 14px;
+            }
+            .page-back {
+                display: none;
+            }
+        }
+
+        /* Center Spine Crease on Desktop */
+        .book-spine-shadow {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 32px;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.18) 45%, rgba(0,0,0,0.32) 50%, rgba(0,0,0,0.18) 55%, transparent 100%);
+            pointer-events: none;
+            z-index: 50;
+            display: none;
+        }
+
+        @media (min-width: 769px) {
+            .book-spine-shadow.visible {
+                display: block;
+            }
+        }
+
+        /* Custom Scrollbar for Page Content */
+        .page-face::-webkit-scrollbar {
+            width: 5px;
+        }
+        .page-face::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .page-face::-webkit-scrollbar-thumb {
+            background: rgba(180, 150, 110, 0.4);
+            border-radius: 10px;
+        }
+
+        /* Hardcover Styling */
+        .hardcover-front {
+            background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 48%, #1b4332 100%);
+            border: 3px solid #d4a373;
+            color: #fefae0;
+            box-shadow: inset 16px 0 24px rgba(0,0,0,0.45), 0 18px 40px rgba(0,0,0,0.5);
+        }
+
+        .hardcover-back {
+            background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 50%, #1b4332 100%);
+            border: 3px solid #d4a373;
+            color: #fefae0;
+        }
+
+        /* Page Corner Curl Hint */
+        .corner-curl {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, transparent 48%, rgba(0,0,0,0.08) 50%, #f3ead3 54%, #e5d8b8 100%);
+            border-top-left-radius: 8px;
+            box-shadow: -2px -2px 5px rgba(0,0,0,0.08);
+            transition: all 0.25s ease;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .page-front:hover .corner-curl {
+            width: 46px;
+            height: 46px;
+        }
+
+        /* Subtle Floating Animation for Illustrations */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .float-anim {
+            animation: gentleFloat 3.5s ease-in-out infinite;
+        }
+
+        /* Card Interactive Hover */
+        .fact-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .fact-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+        }
+    </style>
+</head>
+<body class="text-stone-800">
+
+    <!-- Top Navigation Header -->
+    <header class="relative z-30 bg-stone-900/85 backdrop-blur-md border-b border-amber-500/30 text-amber-50 px-3 sm:px-6 py-2.5 shadow-lg">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-md border border-emerald-300/40 text-lg">
+                    🦜
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-lg font-bold tracking-wide text-amber-200 leading-tight">
+                        પાઠ ૧૭ : કેટલાંક પક્ષીઓની વિશેષતાઓ
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-stone-300">તૈયાર કરનાર: <span class="text-amber-300 font-semibold">કીર્તિ પટેલ (Kirti Creations)</span> • ધોરણ ૮</p>
+                </div>
+            </div>
+
+            <!-- Quick Jump & Audio Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="goToPage(0)" class="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-medium text-amber-100 border border-stone-600 transition" title="મુખપૃષ્ઠ">
+                    🏠 મુખપૃષ્ઠ
+                </button>
+                <button onclick="jumpToVocab()" class="px-2.5 py-1.5 rounded-lg bg-amber-700/80 hover:bg-amber-600 text-xs font-medium text-white border border-amber-400/30 transition" title="શબ્દાર્થ">
+                    📖 શબ્દાર્થ
+                </button>
+                <button onclick="jumpToQuiz()" class="px-2.5 py-1.5 rounded-lg bg-emerald-700/90 hover:bg-emerald-600 text-xs font-medium text-white border border-emerald-400/30 transition" title="ક્વિઝ રમો">
+                    🎯 ક્વિઝ
+                </button>
+                <button id="audioToggleBtn" onclick="toggleAudio()" class="p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 border border-stone-600 transition flex items-center gap-1 text-xs font-semibold" title="અવાજ ચાલુ/બંધ કરો">
+                    <span id="audioIcon">🔊</span>
+                    <span class="hidden sm:inline" id="audioLabel">અવાજ ચાલુ</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main 3D Flipbook Area -->
+    <main class="book-stage" id="bookStage">
+        <div class="book-container" id="bookContainer">
+            <!-- Center Spine Shadow (visible when book is open on desktop) -->
+            <div class="book-spine-shadow" id="spineShadow"></div>
+            <!-- Sheets will be dynamically injected here by JS -->
+        </div>
+    </main>
+
+    <!-- Bottom Navigation Controls -->
+    <footer class="relative z-30 bg-stone-900/90 backdrop-blur-md border-t border-amber-500/30 px-4 py-2.5 text-amber-50">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+            <button id="prevBtn" onclick="prevPage()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md transition active:scale-95">
+                <span>◀</span>
+                <span>પાછળનું પાનું</span>
+            </button>
+
+            <!-- Page Dots & Indicator -->
+            <div class="flex flex-col items-center gap-1">
+                <div id="pageDots" class="flex items-center gap-1.5"></div>
+                <span id="pageIndicatorText" class="text-xs text-amber-200/90 font-medium">મુખપૃષ્ઠ</span>
+            </div>
+
+            <button id="nextBtn" onclick="nextPage()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md transition active:scale-95">
+                <span>આગળનું પાનું</span>
+                <span>▶</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. WEB AUDIO API SOUND EFFECTS ENGINE
+        // ==========================================
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudio() {
+            isMuted = !isMuted;
+            const icon = document.getElementById('audioIcon');
+            const label = document.getElementById('audioLabel');
+            if (isMuted) {
+                icon.textContent = '🔇';
+                label.textContent = 'અવાજ બંધ';
+            } else {
+                icon.textContent = '🔊';
+                label.textContent = 'અવાજ ચાલુ';
+                initAudio();
+                playClickSound();
+            }
+        }
+
+        // Realistic Paper Page Flip Sound (Filtered White Noise + Soft Whoosh)
+        function playPageFlipSound() {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const duration = 0.42;
+                const bufferSize = audioCtx.sampleRate * duration;
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+
+                // Generate shaped noise resembling paper friction
+                for (let i = 0; i < bufferSize; i++) {
+                    const progress = i / bufferSize;
+                    // Double rustle envelope (lift + settle)
+                    const env = Math.sin(progress * Math.PI) * (0.6 + 0.4 * Math.sin(progress * Math.PI * 3));
+                    output[i] = (Math.random() * 2 - 1) * env;
+                }
+
+                const whiteNoise = audioCtx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+
+                // Bandpass filter sweeping frequency to mimic paper air movement
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.Q.value = 1.4;
+                const now = audioCtx.currentTime;
+                filter.frequency.setValueAtTime(550, now);
+                filter.frequency.exponentialRampToValueAtTime(1600, now + 0.18);
+                filter.frequency.exponentialRampToValueAtTime(650, now + duration);
+
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.01, now);
+                gainNode.gain.linearRampToValueAtTime(0.32, now + 0.12);
+                gainNode.gain.exponentialRampToValueAtTime(0.005, now + duration);
+
+                whiteNoise.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                whiteNoise.start(now);
+                whiteNoise.stop(now + duration);
+            } catch (e) {
+                // Ignore audio block errors before user interaction
+            }
+        }
+
+        // Gentle Click Sound
+        function playClickSound() {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(280, now + 0.06);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.06);
+            } catch (e) {}
+        }
+
+        // Quiz Correct Chime
+        function playCorrectSound() {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                    gain.gain.setValueAtTime(0.16, now + idx * 0.09);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.09);
+                    osc.stop(now + idx * 0.09 + 0.35);
+                });
+            } catch (e) {}
+        }
+
+        // Quiz Wrong Sound
+        function playWrongSound() {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(160, now + 0.25);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 2. CUSTOM SVG BIRD ILLUSTRATIONS & INFOGRAPHICS
+        // ==========================================
+        const SVGs = {
+            coverBird: `
+                <svg viewBox="0 0 240 160" class="w-48 sm:w-56 h-auto mx-auto float-anim drop-shadow-lg">
+                    <defs>
+                        <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#f59e0b"/>
+                            <stop offset="50%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#3b82f6"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Decorative Branch & Leaves -->
+                    <path d="M20 135 Q120 120 220 138" stroke="#92400e" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <ellipse cx="55" cy="122" rx="14" ry="6" transform="rotate(-25 55 122)" fill="#34d399"/>
+                    <ellipse cx="185" cy="124" rx="15" ry="6" transform="rotate(20 185 124)" fill="#10b981"/>
+                    <!-- Tail Feathers -->
+                    <path d="M85 95 L40 128 L58 134 L95 102 Z" fill="#0284c7"/>
+                    <path d="M85 98 L48 138 L66 140 L98 104 Z" fill="#059669"/>
+                    <!-- Bird Body -->
+                    <ellipse cx="122" cy="86" rx="36" ry="26" transform="rotate(-15 122 86)" fill="#fbbf24"/>
+                    <path d="M92 84 C105 60, 145 58, 156 76 C140 94, 110 98, 92 84 Z" fill="url(#wingGrad)"/>
+                    <!-- Head -->
+                    <circle cx="152" cy="58" r="18" fill="#10b981"/>
+                    <!-- Crest -->
+                    <path d="M148 41 Q142 26 134 30 Q144 35 145 42" fill="#f59e0b"/>
+                    <path d="M153 40 Q152 24 144 26 Q150 33 150 41" fill="#ef4444"/>
+                    <!-- Eye & Beak -->
+                    <circle cx="157" cy="55" r="4" fill="#fff"/>
+                    <circle cx="158" cy="55" r="2" fill="#111"/>
+                    <path d="M169 54 L188 60 L168 65 Z" fill="#f97316"/>
+                    <!-- Feet -->
+                    <path d="M118 110 L115 127 M130 108 L128 126" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+            `,
+            kiwi: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <ellipse cx="52" cy="52" rx="28" ry="22" fill="#78350f"/>
+                    <ellipse cx="48" cy="50" rx="22" ry="16" fill="#92400e"/>
+                    <circle cx="75" cy="42" r="13" fill="#78350f"/>
+                    <circle cx="79" cy="39" r="2.5" fill="#fff"/>
+                    <circle cx="80" cy="39" r="1.3" fill="#000"/>
+                    <!-- Long thin beak -->
+                    <path d="M87 43 L116 58 L86 47 Z" fill="#fde68a"/>
+                    <!-- Legs -->
+                    <path d="M46 72 L44 84 M58 72 L60 84" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+                    <text x="14" y="22" font-size="10" fill="#065f46" font-weight="bold">🇳🇿 NZ</text>
+                </svg>
+            `,
+            puffin: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Body -->
+                    <ellipse cx="55" cy="54" rx="20" ry="25" fill="#1e293b"/>
+                    <ellipse cx="60" cy="56" rx="14" ry="20" fill="#ffffff"/>
+                    <!-- Head -->
+                    <circle cx="62" cy="28" r="14" fill="#1e293b"/>
+                    <circle cx="65" cy="28" r="9" fill="#f1f5f9"/>
+                    <circle cx="65" cy="26" r="2.2" fill="#0f172a"/>
+                    <!-- Colorful Parrot-like Beak -->
+                    <path d="M73 24 Q92 24 90 34 Q78 37 72 33 Z" fill="#f97316"/>
+                    <path d="M73 24 L80 24 L79 34 L72 33 Z" fill="#3b82f6"/>
+                    <line x1="82" y1="24" x2="81" y2="35" stroke="#fde047" stroke-width="2"/>
+                    <!-- Orange Feet -->
+                    <path d="M50 78 L46 86 L55 86 Z M62 78 L60 86 L69 86 Z" fill="#ea580c"/>
+                </svg>
+            `,
+            hawk: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Soaring Wings -->
+                    <path d="M10 25 Q45 10 62 42 L35 52 Z" fill="#78350f"/>
+                    <path d="M110 20 Q75 10 62 42 L88 50 Z" fill="#92400e"/>
+                    <!-- Body -->
+                    <ellipse cx="62" cy="48" rx="12" ry="22" transform="rotate(20 62 48)" fill="#fef3c7"/>
+                    <circle cx="70" cy="28" r="9" fill="#78350f"/>
+                    <path d="M78 27 L86 31 L77 33 Z" fill="#f59e0b"/>
+                    <circle cx="72" cy="27" r="2" fill="#000"/>
+                    <!-- Wind streaks -->
+                    <line x1="12" y1="62" x2="34" y2="62" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="18" y1="70" x2="42" y2="70" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            `,
+            toucan: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Black Body -->
+                    <ellipse cx="44" cy="54" rx="18" ry="24" fill="#0f172a"/>
+                    <!-- Yellow Chest -->
+                    <path d="M46 34 C58 34, 62 54, 48 60 C40 54, 40 40, 46 34 Z" fill="#facc15"/>
+                    <circle cx="50" cy="30" r="12" fill="#0f172a"/>
+                    <circle cx="53" cy="28" r="3" fill="#38bdf8"/>
+                    <circle cx="53" cy="28" r="1.5" fill="#000"/>
+                    <!-- Giant Colorful Beak -->
+                    <path d="M60 22 Q106 20 108 36 Q84 40 60 35 Z" fill="#f97316"/>
+                    <path d="M60 22 Q85 20 95 25 L60 27 Z" fill="#84cc16"/>
+                    <path d="M98 25 Q107 28 108 36 L96 36 Z" fill="#ef4444"/>
+                </svg>
+            `,
+            ostrich: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Fluffy Black & White Body -->
+                    <ellipse cx="48" cy="48" rx="22" ry="16" fill="#1e293b"/>
+                    <path d="M26 48 Q20 42 28 38 Q24 54 32 56 Z" fill="#f8fafc"/>
+                    <!-- Long Neck & Small Head -->
+                    <path d="M66 44 L76 14" stroke="#fda4af" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="77" cy="13" r="6" fill="#fda4af"/>
+                    <path d="M82 12 L91 14 L82 16 Z" fill="#f59e0b"/>
+                    <circle cx="78" cy="12" r="1.5" fill="#000"/>
+                    <!-- Long Running Legs -->
+                    <path d="M44 62 L36 84 M54 62 L64 84" stroke="#fda4af" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>
+            `,
+            owl: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <ellipse cx="60" cy="52" rx="22" ry="26" fill="#92400e"/>
+                    <ellipse cx="60" cy="56" rx="15" ry="18" fill="#fef3c7"/>
+                    <!-- Ear tufts -->
+                    <path d="M42 30 L38 18 L50 26 Z M78 30 L82 18 L70 26 Z" fill="#78350f"/>
+                    <!-- Big Binocular Eyes -->
+                    <circle cx="51" cy="36" r="9" fill="#fde047" stroke="#78350f" stroke-width="2"/>
+                    <circle cx="69" cy="36" r="9" fill="#fde047" stroke="#78350f" stroke-width="2"/>
+                    <circle cx="51" cy="36" r="4" fill="#000"/>
+                    <circle cx="69" cy="36" r="4" fill="#000"/>
+                    <path d="M57 42 L63 42 L60 49 Z" fill="#f59e0b"/>
+                </svg>
+            `,
+            anhinga: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Water Ripples -->
+                    <path d="M15 72 Q60 66 105 72" stroke="#0284c7" stroke-width="3" fill="none"/>
+                    <path d="M25 80 Q60 75 95 80" stroke="#38bdf8" stroke-width="2" fill="none"/>
+                    <!-- Submerged Body Hint -->
+                    <ellipse cx="42" cy="70" rx="18" ry="8" fill="#1e293b" opacity="0.75"/>
+                    <!-- S-Shaped Snake Neck -->
+                    <path d="M52 68 C50 50, 74 48, 68 30 C65 22, 74 18, 82 18" stroke="#1e293b" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+                    <path d="M82 16 L102 18 L82 21 Z" fill="#eab308"/>
+                    <circle cx="80" cy="17" r="1.5" fill="#fff"/>
+                </svg>
+            `,
+            sarus: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Tallest Flying Bird -->
+                    <ellipse cx="52" cy="44" rx="18" ry="11" fill="#cbd5e1"/>
+                    <path d="M68 42 Q76 26 72 14" stroke="#cbd5e1" stroke-width="4.5" fill="none"/>
+                    <!-- Red Head & Upper Neck -->
+                    <circle cx="72" cy="13" r="5.5" fill="#ef4444"/>
+                    <path d="M77 12 L94 14 L77 15 Z" fill="#64748b"/>
+                    <!-- Very Long Legs -->
+                    <path d="M48 54 L46 86 M56 54 L58 86" stroke="#f43f5e" stroke-width="2.5"/>
+                    <!-- Height Scale -->
+                    <line x1="16" y1="10" x2="16" y2="86" stroke="#059669" stroke-width="2" stroke-dasharray="3,2"/>
+                    <text x="20" y="22" font-size="9" fill="#059669" font-weight="bold">સૌથી ઊંચું</text>
+                </svg>
+            `,
+            woodpecker: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Tree Trunk -->
+                    <rect x="82" y="8" width="22" height="76" rx="4" fill="#78350f"/>
+                    <line x1="90" y1="12" x2="90" y2="80" stroke="#451a03" stroke-width="2"/>
+                    <!-- Bird Clinging to Trunk -->
+                    <ellipse cx="64" cy="48" rx="12" ry="18" transform="rotate(15 64 48)" fill="#1e293b"/>
+                    <path d="M58 40 L66 56" stroke="#fff" stroke-width="4"/>
+                    <circle cx="67" cy="28" r="9" fill="#1e293b"/>
+                    <!-- Red Crest -->
+                    <path d="M60 22 Q64 12 72 20 Z" fill="#ef4444"/>
+                    <!-- Sharp Chisel Beak hitting wood -->
+                    <path d="M75 27 L86 28 L75 31 Z" fill="#94a3b8"/>
+                    <circle cx="70" cy="26" r="1.8" fill="#fff"/>
+                </svg>
+            `,
+            penguin: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Ice platform -->
+                    <ellipse cx="60" cy="80" rx="44" ry="8" fill="#bae6fd"/>
+                    <!-- Penguin -->
+                    <ellipse cx="52" cy="52" rx="17" ry="24" fill="#0f172a"/>
+                    <ellipse cx="54" cy="54" rx="11" ry="19" fill="#ffffff"/>
+                    <circle cx="52" cy="26" r="12" fill="#0f172a"/>
+                    <path d="M62 25 L72 28 L62 30 Z" fill="#f97316"/>
+                    <circle cx="56" cy="24" r="2" fill="#fff"/>
+                    <!-- Pebble Gift on Ground -->
+                    <ellipse cx="82" cy="76" rx="7" ry="4.5" fill="#64748b"/>
+                    <text x="76" y="64" font-size="12">❤️</text>
+                </svg>
+            `,
+            hummingbird: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Hibiscus Flower -->
+                    <circle cx="92" cy="54" r="14" fill="#f43f5e"/>
+                    <circle cx="92" cy="54" r="5" fill="#fde047"/>
+                    <path d="M92 68 L92 86" stroke="#16a34a" stroke-width="3"/>
+                    <!-- Tiny Hummingbird -->
+                    <ellipse cx="44" cy="44" rx="12" ry="8" transform="rotate(-25 44 44)" fill="#10b981"/>
+                    <circle cx="54" cy="36" r="7" fill="#059669"/>
+                    <path d="M40 38 L22 22 L36 42 Z" fill="#34d399" opacity="0.8"/>
+                    <!-- Long Needle Beak -->
+                    <line x1="60" y1="38" x2="86" y2="50" stroke="#1e293b" stroke-width="2"/>
+                    <circle cx="56" cy="35" r="1.5" fill="#fff"/>
+                </svg>
+            `,
+            swift: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Scythe-shaped Fast Wings -->
+                    <path d="M18 52 Q55 15 96 22 Q65 36 52 52 Z" fill="#334155"/>
+                    <path d="M36 50 L14 68 L44 58 Z" fill="#1e293b"/>
+                    <ellipse cx="58" cy="46" rx="18" ry="7" transform="rotate(-18 58 46)" fill="#475569"/>
+                    <!-- Speed Lines & 200 km/h Badge -->
+                    <line x1="10" y1="24" x2="36" y2="24" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="6" y1="34" x2="28" y2="34" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
+                    <rect x="56" y="64" width="58" height="20" rx="6" fill="#dc2626"/>
+                    <text x="85" y="77" text-anchor="middle" font-size="10" fill="#fff" font-weight="bold">200 km/h</text>
+                </svg>
+            `,
+            swan: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Lake -->
+                    <path d="M10 74 Q60 68 110 74" stroke="#38bdf8" stroke-width="3" fill="none"/>
+                    <!-- Graceful White Swan -->
+                    <ellipse cx="50" cy="58" rx="24" ry="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                    <path d="M70 54 C84 44, 72 22, 84 20" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <path d="M84 19 L94 22 L84 24 Z" fill="#1e293b"/>
+                    <!-- Musical Notes for Whistling -->
+                    <text x="94" y="20" font-size="13" fill="#0284c7">🎵</text>
+                    <rect x="14" y="12" width="58" height="18" rx="6" fill="#0284c7"/>
+                    <text x="43" y="24" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="bold">25,000+ પીંછાં</text>
+                </svg>
+            `,
+            weaver: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Tree Branch -->
+                    <path d="M15 16 Q65 12 108 20" stroke="#78350f" stroke-width="4" fill="none"/>
+                    <!-- Hanging Woven Bottle Nest -->
+                    <path d="M72 16 L72 28" stroke="#d97706" stroke-width="2.5"/>
+                    <ellipse cx="72" cy="46" rx="16" ry="20" fill="#eab308"/>
+                    <rect x="67" y="62" width="10" height="16" rx="4" fill="#ca8a04"/>
+                    <!-- Weaver Bird -->
+                    <circle cx="38" cy="44" r="11" fill="#facc15"/>
+                    <circle cx="42" cy="40" r="8" fill="#1e293b"/>
+                    <path d="M49 40 L58 42 L49 44 Z" fill="#475569"/>
+                </svg>
+            `,
+            tailorbird: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Two Large Green Leaves Stitched Together -->
+                    <path d="M62 18 C88 20, 96 58, 72 78 C52 60, 48 32, 62 18 Z" fill="#16a34a"/>
+                    <path d="M82 20 C104 28, 102 64, 74 78 C66 56, 68 34, 82 20 Z" fill="#22c55e"/>
+                    <!-- Stitches -->
+                    <line x1="68" y1="32" x2="78" y2="34" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="67" y1="44" x2="77" y2="46" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="68" y1="56" x2="77" y2="58" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Tailorbird with Needle Beak -->
+                    <ellipse cx="32" cy="46" rx="13" ry="9" fill="#84cc16"/>
+                    <circle cx="42" cy="38" r="8" fill="#65a30d"/>
+                    <path d="M38 31 Q43 28 47 32 Z" fill="#dc2626"/>
+                    <path d="M49 38 L64 38 L49 41 Z" fill="#1e293b"/>
+                </svg>
+            `
+        };
+
+        // ==========================================
+        // 3. LESSON DATA (ALL 18 FACTS, VOCAB & QUIZ)
+        // ==========================================
+        const vocabData = [
+            { gu: "ઘ્રાણેન્દ્રિય", en: "Sense of Smell", desc: "સૂંઘવાની શક્તિ ધરાવતું અંગ (પક્ષીઓમાં આ સૌથી નબળી હોય છે)." },
+            { gu: "સિરિંક્સ (Syrinx)", en: "Vocal Organ of Birds", desc: "પક્ષીઓના ગળામાં આવેલું અવાજ ઉત્પન્ન કરતું ખાસ અંગ." },
+            { gu: "પ્રત્યક્ષ છાપ", en: "Direct Impression / Emblem", desc: "સીધી ઓળખ અથવા પ્રતીક (કિવી ન્યૂ ઝીલેન્ડની ઓળખ છે)." },
+            { gu: "ઉષ્ણ કટિબંધ", en: "Tropical Zone", desc: "પૃથ્વીનો ગરમ અને ભેજવાળો પ્રદેશ જ્યાં ટોઉકાન જેવા પક્ષીઓ રહે છે." },
+            { gu: "દૂરબીન", en: "Binoculars", desc: "દૂરની વસ્તુ નજીક અને સ્પષ્ટ દેખાડતું સાધન (ઘુવડની દ્રષ્ટિ દૂરબીન જેવી હોય છે)." },
+            { gu: "પ્રજાતિ", en: "Species", desc: "એકસરખા લક્ષણો ધરાવતો સજીવોનો સમૂહ (સારસ બગલાની એક પ્રજાતિ છે)." },
+            { gu: "જીવનસાથી", en: "Life Partner / Mate", desc: "પેંગ્વિન પક્ષી પગ પાસે કાંકરા મૂકીને પોતાના સાથીની પસંદગી કરે છે." },
+            { gu: "સુગરી", en: "Weaver Bird", desc: "ઘાસના તણખલાં ગૂંથીને અત્યંત સુંદર અને મજબૂત માળો બનાવતું પક્ષી." }
+        ];
+
+        const quizQuestions = [
+            {
+                q: "૧. પક્ષીઓની સૌથી નબળી ઈન્દ્રિય કઈ છે?",
+                options: ["દ્રષ્ટિ (આંખ)", "ઘ્રાણેન્દ્રિય (સૂંઘવાની શક્તિ)", "શ્રવણ (સાંભળવાની શક્તિ)", "સ્પર્શ"],
+                answer: 1,
+                explanation: "ઘ્રાણેન્દ્રિય પક્ષીઓની સૌથી નબળી ઈન્દ્રિય છે."
+            },
+            {
+                q: "૨. પક્ષીઓનું અવાજ ઉત્પન્ન કરતું અંગ કયું છે?",
+                options: ["સિરિંક્સ (Syrinx)", "કંઠનળી", "જીભ", "ચાંચ"],
+                answer: 0,
+                explanation: "સિરિંક્સ (Syrinx) એ પક્ષીઓનું અવાજ ઉત્પન્ન કરતું ખાસ અંગ છે."
+            },
+            {
+                q: "૩. કયું પક્ષી 'દરિયાઈ પોપટ' તરીકે પણ જાણીતું છે?",
+                options: ["કિવી", "પફિન (Puffin)", "સારસ", "હંસ"],
+                answer: 1,
+                explanation: "પફિન (Puffin) નામનું પક્ષી તેની રંગબેરંગી ચાંચને કારણે 'દરિયાઈ પોપટ' તરીકે ઓળખાય છે."
+            },
+            {
+                q: "૪. વિશ્વનું સૌથી મોટું પક્ષી કયું છે જે ઊડી શકતું નથી?",
+                options: ["સારસ", "બાજ", "શાહમૃગ (Ostrich)", "ઘુવડ"],
+                answer: 2,
+                explanation: "શાહમૃગ સૌથી મોટું પક્ષી છે, તે ઊડી શકતું નથી પરંતુ ખૂબ ઝડપથી દોડી શકે છે."
+            },
+            {
+                q: "૫. કયું પક્ષી 'સ્નેઇક બર્ડ' (Snake Bird) તરીકે ઓળખાય છે?",
+                options: ["ટોઉકાન", "અનહિંગા (Anhinga)", "લક્કડખોદ", "દરજીડો"],
+                answer: 1,
+                explanation: "અનહિંગા નામનું પક્ષી સાપ જેવી લાંબી ડોક ધરાવતું હોવાથી સ્નેઇક બર્ડ કહેવાય છે."
+            },
+            {
+                q: "૬. ભારતમાં જોવા મળતી કઈ બગલાની પ્રજાતિ વિશ્વમાં સૌથી ઊંચી અને લાંબી છે?",
+                options: ["સારસ (Sarus Crane)", "હંસ", "બતક", "કિવી"],
+                answer: 0,
+                explanation: "ભારતમાં જોવા મળતું સારસ પક્ષી વિશ્વનાં ઊડતાં પક્ષીઓમાં સૌથી ઊંચું અને લાંબું છે."
+            },
+            {
+                q: "૭. કયું પક્ષી તેના જીવનસાથીની પસંદગી તેના પગ પાસે કાંકરા મૂકીને કરે છે?",
+                options: ["સુગરી", "પેંગ્વિન", "ઘુવડ", "હર્મિંગબર્ડ"],
+                answer: 1,
+                explanation: "પેંગ્વિન તેના જીવનસાથીને પસંદ કરવા તેના પગ પાસે સુંદર કાંકરા મૂકે છે."
+            },
+            {
+                q: "૮. સૌથી વધુ ઝડપથી (કલાકના ૨૦૦ કિમી) ઊડતું પક્ષી કયું છે?",
+                options: ["બાજ", "સ્વિફ્ટ (Swift)", "હર્મિંગબર્ડ", "ટોઉકાન"],
+                answer: 1,
+                explanation: "સ્વિફ્ટ નામનું પક્ષી કલાકના ૨૦૦ કિમીની ઝડપે ઊડી શકે છે."
+            },
+            {
+                q: "૯. સીટી વગાડતા હંસ (Whistling Swan)ને લગભગ કેટલાં પીંછાં હોય છે?",
+                options: ["૫,૦૦૦ કરતાં વધારે", "૧૦,૦૦૦ કરતાં વધારે", "૨૫,૦૦૦ કરતાં વધારે", "૧,૦૦૦ કરતાં વધારે"],
+                answer: 2,
+                explanation: "સીટી વગાડતા હંસને સૌથી વધારે એટલે કે લગભગ ૨૫,૦૦૦ કરતાં વધારે પીંછાં હોય છે."
+            },
+            {
+                q: "૧૦. કપડાં સીવે તેમ પાંદડાંમાં કાણાં પાડી, પાંદડાં સીવીને માળો કોણ બનાવે છે?",
+                options: ["સુગરી", "લક્કડખોદ", "દરજીડો (Tailorbird)", "પફિન"],
+                answer: 2,
+                explanation: "દરજીડો પાંદડાંમાં કાણાં પાડીને તેને સીવીને પોતાનો સુંદર માળો બનાવે છે."
+            }
+        ];
+
+        // ==========================================
+        // 4. FLIPBOOK PAGES CONTENT BUILDER
+        // ==========================================
+        // Each logical page (0 to 8) maps cleanly to both Desktop (2-page spread) & Mobile (1-page view)
+        const pages = [
+            // Page 0: Cover Page
+            {
+                title: "મુખપૃષ્ઠ",
+                isCover: true,
+                html: `
+                    <div class="hardcover-front h-full w-full p-5 sm:p-8 flex flex-col justify-between items-center text-center relative overflow-hidden">
+                        <div class="w-full flex justify-between items-center text-amber-300/90 text-xs font-semibold border-b border-amber-400/30 pb-2">
+                            <span>ધોરણ ૮ • સામાન્ય જ્ઞાન</span>
+                            <span class="bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-amber-400/40">Kirti Creations</span>
+                        </div>
+
+                        <div class="my-auto space-y-2.5">
+                            <div class="inline-block px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-400/40 text-emerald-200 text-xs font-medium">
+                                ✨ ઈન્ટરેક્ટિવ 3D ફ્લિપબુક & ઈન્ફોગ્રાફિક
+                            </div>
+                            <h2 class="text-2xl sm:text-4xl font-extrabold text-amber-200 drop-shadow leading-snug">
+                                કેટલાંક પક્ષીઓની<br/>વિશેષતાઓ
+                            </h2>
+                            <p class="text-xs sm:text-sm text-emerald-100/90 max-w-xs mx-auto">
+                                પૃથ્વી પરના અનોખા પક્ષીઓની અદભુત ખાસિયતો, ચિત્રો, શબ્દાર્થ અને ક્વિઝ સાથે!
+                            </p>
+                            ${SVGs.coverBird}
+                            <div class="bg-emerald-950/80 border border-amber-400/40 rounded-xl px-4 py-2 inline-block shadow-md">
+                                <p class="text-xs sm:text-sm font-bold text-amber-300">તૈયાર કરનાર: કીર્તિ પટેલ (Kirti Creations)</p>
+                                <p class="text-[11px] text-emerald-200">Class Teacher: Kirti Patel</p>
+                            </div>
+                        </div>
+
+                        <div class="w-full space-y-1.5">
+                            <button onclick="event.stopPropagation(); nextPage();" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 font-extrabold text-sm sm:text-base shadow-lg transform transition hover:scale-105 active:scale-95 flex items-center justify-center gap-2 mx-auto">
+                                <span>વાંચવાનું શરૂ કરો</span>
+                                <span>📖➔</span>
+                            </button>
+                            <p class="text-[11px] text-amber-200/75">નવનીત સામાન્ય જ્ઞાન : ભાગ ૮ • પાના નં. ૩૪</p>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 1: Points 1 to 4
+            {
+                title: "પાનું ૧ (મુદ્દા ૧-૪)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-emerald-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">
+                                    પક્ષીઓની શારીરિક વિશેષતાઓ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૧</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <!-- Fact 1 -->
+                                <div class="fact-card bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center flex-shrink-0 shadow-sm">૧</div>
+                                    <div class="text-xs sm:text-sm font-medium text-stone-800">
+                                        <span class="font-bold text-amber-900">ઘ્રાણેન્દ્રિય (સૂંઘવાની શક્તિ)</span> પક્ષીઓની સૌથી નબળી ઈન્દ્રિય છે.
+                                    </div>
+                                </div>
+
+                                <!-- Fact 2 -->
+                                <div class="fact-card bg-sky-50/90 border border-sky-200 rounded-xl p-2.5 flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center flex-shrink-0 shadow-sm">૨</div>
+                                    <div class="text-xs sm:text-sm font-medium text-stone-800">
+                                        <span class="font-bold text-sky-900">સિરિંક્સ (Syrinx)</span> એ પક્ષીઓનું અવાજ ઉત્પન્ન કરતું ખાસ અંગ છે. 🎶
+                                    </div>
+                                </div>
+
+                                <!-- Fact 3: Kiwi -->
+                                <div class="fact-card bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૩</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-emerald-800 bg-emerald-200/70 px-2 py-0.5 rounded mb-1">કિવી (Kiwi)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">કિવી નામનું પક્ષી <span class="font-bold text-emerald-900">ન્યૂ ઝીલેન્ડની</span> પ્રત્યક્ષ છાપ ઊભી કરે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.kiwi}
+                                </div>
+
+                                <!-- Fact 4: Puffin -->
+                                <div class="fact-card bg-orange-50/90 border border-orange-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૪</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-orange-800 bg-orange-200/70 px-2 py-0.5 rounded mb-1">પફિન (Puffin)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">પફિન નામનું પક્ષી <span class="font-bold text-orange-900">'દરિયાઈ પોપટ'</span> તરીકે પણ જાણીતું છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.puffin}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+                            <span>ક્લાસ ટીચર: કીર્તિ પટેલ</span>
+                            <span>પાનું ફેરવવા ક્લિક કરો ➔</span>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 2: Points 5 to 8
+            {
+                title: "પાનું ૨ (મુદ્દા ૫-૮)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-amber-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">
+                                    શિકારી અને અનોખા પક્ષીઓ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૨</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <!-- Fact 5: Hawk -->
+                                <div class="fact-card bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-amber-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૫</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded mb-1">બાજ (Hawk)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">બાજ પક્ષી <span class="font-bold text-amber-900">ઊડતાં ઊડતાં જ</span> નાનાં પક્ષીઓનો શિકાર કરે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.hawk}
+                                </div>
+
+                                <!-- Fact 6: Toucan -->
+                                <div class="fact-card bg-lime-50/90 border border-lime-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-lime-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૬</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-lime-900 bg-lime-200/70 px-2 py-0.5 rounded mb-1">ટોઉકાન (Toucan)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">ઉષ્ણ કટિબંધના ચળકતા રંગવાળા ટોઉકાન પક્ષીને <span class="font-bold text-lime-900">મોટી ચાંચ</span> હોય છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.toucan}
+                                </div>
+
+                                <!-- Fact 7: Ostrich -->
+                                <div class="fact-card bg-rose-50/90 border border-rose-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-rose-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૭</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-rose-900 bg-rose-200/70 px-2 py-0.5 rounded mb-1">શાહમૃગ (Ostrich)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800"><span class="font-bold text-rose-900">સૌથી મોટું પક્ષી</span> છે, પરંતુ ઊડી શકતું નથી. તે ઝડપથી દોડી શકે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.ostrich}
+                                </div>
+
+                                <!-- Fact 8: Owl -->
+                                <div class="fact-card bg-indigo-50/90 border border-indigo-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૮</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-indigo-900 bg-indigo-200/70 px-2 py-0.5 rounded mb-1">ઘુવડ (Owl)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">ઘુવડને <span class="font-bold text-indigo-900">દૂરબીન જેવી દ્રષ્ટિ</span> અને સાંભળવાની તીવ્ર શક્તિ હોય છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.owl}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+                            <span>Kirti Creations</span>
+                            <span>પાનું ફેરવવા ક્લિક કરો ➔</span>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 3: Points 9 to 12
+            {
+                title: "પાનું ૩ (મુદ્દા ૯-૧૨)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-teal-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-100 px-2.5 py-1 rounded-lg">
+                                    અનોખા નામ અને કદ ધરાવતા પક્ષીઓ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૩</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <!-- Fact 9: Anhinga -->
+                                <div class="fact-card bg-cyan-50/90 border border-cyan-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-cyan-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૯</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-cyan-900 bg-cyan-200/70 px-2 py-0.5 rounded mb-1">અનહિંગા (Anhinga)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">અનહિંગા નામનું પક્ષી <span class="font-bold text-cyan-900">'સ્નેઇક બર્ડ'</span> તરીકે પણ ઓળખાય છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.anhinga}
+                                </div>
+
+                                <!-- Fact 10: Sarus Crane -->
+                                <div class="fact-card bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૦</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-emerald-900 bg-emerald-200/70 px-2 py-0.5 rounded mb-1">સારસ (Sarus Crane)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">ભારતમાં જોવા મળતી બગલાઓની આ પ્રજાતિ વિશ્વનાં પક્ષીઓમાં <span class="font-bold text-emerald-900">સૌથી ઊંચી અને લાંબી</span> છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.sarus}
+                                </div>
+
+                                <!-- Fact 11: Woodpecker -->
+                                <div class="fact-card bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-amber-700 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૧</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded mb-1">લક્કડખોદ (Woodpecker)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">લક્કડખોદ લાકડાને લાગેલી <span class="font-bold text-amber-900">ઊધઈને કાબૂમાં લેવામાં</span> મદદરૂપ થાય છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.woodpecker}
+                                </div>
+
+                                <!-- Fact 12: Voice recognition -->
+                                <div class="fact-card bg-purple-50/90 border border-purple-200 rounded-xl p-2.5 flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center flex-shrink-0 shadow-sm">૧૨</div>
+                                    <div class="text-xs sm:text-sm font-medium text-stone-800">
+                                        સામાન્ય રીતે પક્ષીઓ એકબીજાને <span class="font-bold text-purple-900">અવાજથી ઓળખે છે.</span> 🗣️🐦
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+                            <span>ક્લાસ ટીચર: કીર્તિ પટેલ</span>
+                            <span>પાનું ફેરવવા ક્લિક કરો ➔</span>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 4: Points 13 to 16
+            {
+                title: "પાનું ૪ (મુદ્દા ૧૩-૧૬)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-sky-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-sky-800 bg-sky-100 px-2.5 py-1 rounded-lg">
+                                    અદભુત આદતો અને ઝડપ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૪</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <!-- Fact 13: Penguin -->
+                                <div class="fact-card bg-sky-50/90 border border-sky-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-sky-700 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૩</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-sky-900 bg-sky-200/70 px-2 py-0.5 rounded mb-1">પેંગ્વિન (Penguin)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">તેના જીવનસાથીની પસંદગી તેના <span class="font-bold text-sky-900">પગ પાસે કાંકરા મૂકીને</span> કરે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.penguin}
+                                </div>
+
+                                <!-- Fact 14: Hummingbird -->
+                                <div class="fact-card bg-pink-50/90 border border-pink-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-pink-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૪</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-pink-900 bg-pink-200/70 px-2 py-0.5 rounded mb-1">હર્મિંગબર્ડ (Hummingbird)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">હર્મિંગબર્ડ <span class="font-bold text-pink-900">જગતનું સૌથી નાનું પક્ષી</span> છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.hummingbird}
+                                </div>
+
+                                <!-- Fact 15: Swift -->
+                                <div class="fact-card bg-red-50/90 border border-red-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-red-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૫</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-red-900 bg-red-200/70 px-2 py-0.5 rounded mb-1">સ્વિફ્ટ (Swift)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">સૌથી વધુ ઝડપથી ઊડે છે. તે <span class="font-bold text-red-900">કલાકના ૨૦૦ કિમીની ઝડપે</span> ઊડી શકે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.swift}
+                                </div>
+
+                                <!-- Fact 16: Whistling Swan -->
+                                <div class="fact-card bg-blue-50/90 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૬</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-blue-900 bg-blue-200/70 px-2 py-0.5 rounded mb-1">સીટી વગાડતા હંસ (Whistling Swan)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">સૌથી વધારે પીંછાં હોય છે (<span class="font-bold text-blue-900">લગભગ ૨૫,૦૦૦ કરતાં વધારે</span>).</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.swan}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+                            <span>Kirti Creations</span>
+                            <span>પાનું ફેરવવા ક્લિક કરો ➔</span>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 5: Points 17 and 18 (Master Nest Builders)
+            {
+                title: "પાનું ૫ (મુદ્દા ૧૭-૧૮)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-emerald-600/30 pb-2 mb-4">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg">
+                                    કલાકાર માળા બનાવનાર પક્ષીઓ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૫</span>
+                            </div>
+
+                            <div class="space-y-4">
+                                <!-- Fact 17: Weaver Bird -->
+                                <div class="fact-card bg-yellow-50/95 border-2 border-yellow-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-yellow-600 text-white font-bold flex items-center justify-center flex-shrink-0 shadow">૧૭</div>
+                                        <div>
+                                            <span class="inline-block text-xs font-bold text-yellow-900 bg-yellow-200 px-2.5 py-0.5 rounded-md mb-1.5">સુગરી (Weaver Bird)</span>
+                                            <p class="text-sm sm:text-base font-semibold text-stone-800 leading-relaxed">
+                                                પક્ષી જગતમાં <span class="text-yellow-800 font-extrabold underline decoration-yellow-400">સુગરી ઉત્તમ માળો</span> બનાવે છે.
+                                            </p>
+                                            <p class="text-xs text-stone-600 mt-1">તે ઘાસના તણખલાં ગૂંથીને લટકતો સુંદર માળો તૈયાર કરે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.weaver}
+                                </div>
+
+                                <!-- Fact 18: Tailorbird -->
+                                <div class="fact-card bg-green-50/95 border-2 border-green-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-green-600 text-white font-bold flex items-center justify-center flex-shrink-0 shadow">૧૮</div>
+                                        <div>
+                                            <span class="inline-block text-xs font-bold text-green-900 bg-green-200 px-2.5 py-0.5 rounded-md mb-1.5">દરજીડો (Tailorbird)</span>
+                                            <p class="text-sm sm:text-base font-semibold text-stone-800 leading-relaxed">
+                                                દરજી કપડાં સીવે તેમ દરજીડો <span class="text-green-800 font-extrabold underline decoration-green-400">પાંદડાંમાં કાણાં પાડી, પાંદડાં સીવીને</span> પોતાનો માળો બનાવે છે.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.tailorbird}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-amber-100/70 border border-amber-300 rounded-xl p-2.5 text-center">
+                            <p class="text-xs sm:text-sm font-bold text-amber-900">🌟 પાઠના તમામ ૧૮ મુદ્દા પૂર્ણ થયા! આગળ શબ્દાર્થ અને ક્વિઝ જુઓ.</p>
+                            <p class="text-[11px] text-amber-800 mt-0.5">સંકલન: કીર્તિ પટેલ (Class Teacher: Kirti Patel)</p>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 6: Vocabulary (શબ્દાર્થ)
+            {
+                title: "પાનું ૬ (શબ્દાર્થ)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between" onclick="event.stopPropagation()">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-amber-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2.5 py-1 rounded-lg">
+                                    📖 શબ્દાર્થ (Vocabulary Glossary)
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૬</span>
+                            </div>
+                            <p class="text-xs text-stone-600 mb-2.5">કોઈપણ શબ્દ પર ક્લિક કરીને તેનો અર્થ અને અંગ્રેજી નામ જુઓ:</p>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="vocabGrid">
+                                ${vocabData.map((item, idx) => `
+                                    <div onclick="selectVocab(${idx})" id="vocab-card-${idx}" class="cursor-pointer bg-white hover:bg-amber-50 border border-stone-200 rounded-xl p-2.5 transition shadow-sm">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-bold text-sm text-emerald-900">${item.gu}</span>
+                                            <span class="text-[11px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">${item.en}</span>
+                                        </div>
+                                        <p class="text-xs text-stone-600 mt-1 leading-snug">${item.desc}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="mt-2 text-center">
+                            <button onclick="nextPage()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
+                                હવે ઈન્ટરેક્ટિવ ક્વિઝ રમો 🎯➔
+                            </button>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 7: Interactive Quiz
+            {
+                title: "પાનું ૭ (ક્વિઝ)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between" onclick="event.stopPropagation()">
+                        <div class="flex items-center justify-between border-b-2 border-emerald-600/30 pb-2 mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-900 bg-emerald-200/80 px-2.5 py-1 rounded-lg">
+                                🎯 વિદ્યાર્થીઓ માટે ઈન્ટરેક્ટિવ ક્વિઝ
+                            </span>
+                            <span id="quizScoreBadge" class="text-xs font-bold bg-amber-500 text-white px-2.5 py-0.5 rounded-full shadow-sm">
+                                સ્કોર: 0 / ${quizQuestions.length}
+                            </span>
+                        </div>
+
+                        <!-- Dynamic Quiz Container -->
+                        <div id="quizContentArea" class="flex-1 flex flex-col justify-center"></div>
+                    </div>
+                `
+            },
+            // Page 8: Back Cover
+            {
+                title: "અંતિમ પૃષ્ઠ",
+                isBackCover: true,
+                html: `
+                    <div class="hardcover-back h-full w-full p-6 sm:p-8 flex flex-col justify-between items-center text-center">
+                        <div class="w-full flex justify-between items-center text-amber-300/80 text-xs font-semibold border-b border-amber-400/30 pb-2">
+                            <span>નવનીત સામાન્ય જ્ઞાન : ભાગ ૮</span>
+                            <span>Kirti Creations</span>
+                        </div>
+
+                        <div class="my-auto space-y-4">
+                            <div class="text-5xl">🦉🦜🦩🐧</div>
+                            <h3 class="text-2xl sm:text-3xl font-extrabold text-amber-200">ખૂબ સરસ!</h3>
+                            <p class="text-sm text-emerald-100 max-w-sm mx-auto leading-relaxed">
+                                તમે "પાઠ ૧૭ : કેટલાંક પક્ષીઓની વિશેષતાઓ" નો સફળતાપૂર્વક અભ્યાસ કર્યો છે.
+                            </p>
+                            <div class="bg-emerald-950/80 border border-amber-400/40 rounded-xl px-5 py-2.5 inline-block shadow-md">
+                                <p class="text-sm font-bold text-amber-300">તૈયાર કરનાર: કીર્તિ પટેલ</p>
+                                <p class="text-xs text-emerald-200">Class Teacher: Kirti Patel • Kirti Creations</p>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-3 pt-2">
+                                <button onclick="event.stopPropagation(); goToPage(0);" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm shadow-lg transition">
+                                    🔄 ફરીથી વાંચો
+                                </button>
+                                <button onclick="event.stopPropagation(); jumpToQuiz();" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg border border-emerald-300/40 transition">
+                                    🎯 ક્વિઝ ફરી રમો
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="text-xs text-amber-200/75">
+                            © Kirti Creations • ક્લાસ ટીચર: કીર્તિ પટેલ
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        // ==========================================
+        // 5. 3D FLIPBOOK STATE & RENDERING ENGINE
+        // ==========================================
+        let currentPage = 0; // 0 to pages.length - 1
+        const bookContainer = document.getElementById('bookContainer');
+        const spineShadow = document.getElementById('spineShadow');
+
+        // Pair pages into physical 3D sheets for Desktop (2 pages per sheet: front & back)
+        // While keeping mobile seamless!
+        // Physical Sheets:
+        // Sheet 0: Front = Page 0 (Cover), Back = Page 1
+        // Sheet 1: Front = Page 2, Back = Page 3
+        // Sheet 2: Front = Page 4, Back = Page 5
+        // Sheet 3: Front = Page 6 (Vocab), Back = Page 7 (Quiz)
+        // Sheet 4: Front = Page 8 (Back Cover), Back = Decorative Endpaper
+        const totalSheets = Math.ceil(pages.length / 2);
+
+        function buildBook() {
+            // Clear existing sheets except spineShadow
+            Array.from(bookContainer.querySelectorAll('.sheet')).forEach(el => el.remove());
+
+            for (let s = 0; s < totalSheets; s++) {
+                const frontPageIdx = s * 2;
+                const backPageIdx = s * 2 + 1;
+
+                const sheet = document.createElement('div');
+                sheet.className = 'sheet';
+                sheet.id = `sheet-${s}`;
+                sheet.style.zIndex = totalSheets - s;
+
+                // Front Face
+                const frontDiv = document.createElement('div');
+                frontDiv.className = 'page-face page-front';
+                frontDiv.innerHTML = pages[frontPageIdx].html + (!pages[frontPageIdx].isCover && !pages[frontPageIdx].isBackCover ? '<div class="corner-curl"></div>' : '');
+                frontDiv.addEventListener('click', () => {
+                    if (window.innerWidth > 768) {
+                        flipSheetForward(s);
+                    } else {
+                        nextPage();
+                    }
+                });
+
+                // Back Face
+                const backDiv = document.createElement('div');
+                backDiv.className = 'page-face page-back';
+                if (pages[backPageIdx]) {
+                    backDiv.innerHTML = pages[backPageIdx].html;
+                } else {
+                    backDiv.innerHTML = `<div class="hardcover-back h-full w-full flex items-center justify-center text-amber-200/40 text-sm">પાઠ ૧૭ સમાપ્ત</div>`;
+                }
+                backDiv.addEventListener('click', () => {
+                    if (window.innerWidth > 768) {
+                        flipSheetBackward(s);
+                    }
+                });
+
+                sheet.appendChild(frontDiv);
+                sheet.appendChild(backDiv);
+                bookContainer.appendChild(sheet);
+            }
+
+            buildDots();
+            renderQuiz();
+            updateBookView(false);
+        }
+
+        function buildDots() {
+            const dotsContainer = document.getElementById('pageDots');
+            dotsContainer.innerHTML = '';
+            const count = window.innerWidth > 768 ? totalSheets + 1 : pages.length;
+            for (let i = 0; i < count; i++) {
+                const dot = document.createElement('button');
+                dot.className = 'w-2.5 h-2.5 rounded-full transition-all bg-stone-600 hover:bg-amber-400';
+                dot.onclick = () => {
+                    if (window.innerWidth > 768) {
+                        setDesktopSheetPosition(i);
+                    } else {
+                        goToPage(i);
+                    }
+                };
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        // Desktop: number of flipped sheets (0 = closed front cover, totalSheets = closed back cover)
+        let flippedSheetsCount = 0;
+
+        function flipSheetForward(sheetIndex) {
+            if (flippedSheetsCount === sheetIndex && flippedSheetsCount < totalSheets) {
+                flippedSheetsCount++;
+                playPageFlipSound();
+                updateBookView(true);
+            }
+        }
+
+        function flipSheetBackward(sheetIndex) {
+            if (flippedSheetsCount === sheetIndex + 1 && flippedSheetsCount > 0) {
+                flippedSheetsCount--;
+                playPageFlipSound();
+                updateBookView(true);
+            }
+        }
+
+        function setDesktopSheetPosition(targetFlippedCount) {
+            if (targetFlippedCount === flippedSheetsCount) return;
+            flippedSheetsCount = Math.max(0, Math.min(totalSheets, targetFlippedCount));
+            playPageFlipSound();
+            updateBookView(true);
+        }
+
+        function nextPage() {
+            if (window.innerWidth > 768) {
+                if (flippedSheetsCount < totalSheets) {
+                    flippedSheetsCount++;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            } else {
+                if (currentPage < pages.length - 1) {
+                    currentPage++;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            }
+        }
+
+        function prevPage() {
+            if (window.innerWidth > 768) {
+                if (flippedSheetsCount > 0) {
+                    flippedSheetsCount--;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            } else {
+                if (currentPage > 0) {
+                    currentPage--;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            }
+        }
+
+        function goToPage(pageIdx) {
+            if (window.innerWidth > 768) {
+                const targetSheet = Math.ceil(pageIdx / 2);
+                setDesktopSheetPosition(targetSheet);
+            } else {
+                if (currentPage !== pageIdx) {
+                    currentPage = pageIdx;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            }
+        }
+
+        function jumpToVocab() {
+            if (window.innerWidth > 768) {
+                setDesktopSheetPosition(3); // Shows Page 5 (left) & Page 6 Vocab (right)
+            } else {
+                goToPage(6);
+            }
+        }
+
+        function jumpToQuiz() {
+            resetQuiz();
+            if (window.innerWidth > 768) {
+                setDesktopSheetPosition(4); // Shows Page 7 Quiz (left) & Page 8 Back Cover (right)
+            } else {
+                goToPage(7);
+            }
+        }
+
+        function updateBookView() {
+            const isDesktop = window.innerWidth > 768;
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const indicator = document.getElementById('pageIndicatorText');
+            const dots = document.getElementById('pageDots').children;
+
+            if (isDesktop) {
+                // Center the cover when closed on desktop
+                if (flippedSheetsCount === 0) {
+                    bookContainer.style.transform = 'translateX(-25%)';
+                    spineShadow.classList.remove('visible');
+                } else if (flippedSheetsCount === totalSheets) {
+                    bookContainer.style.transform = 'translateX(25%)';
+                    spineShadow.classList.remove('visible');
+                } else {
+                    bookContainer.style.transform = 'translateX(0%)';
+                    spineShadow.classList.add('visible');
+                }
+
+                for (let s = 0; s < totalSheets; s++) {
+                    const sheet = document.getElementById(`sheet-${s}`);
+                    if (s < flippedSheetsCount) {
+                        sheet.classList.add('flipped');
+                        sheet.style.zIndex = 10 + s;
+                    } else {
+                        sheet.classList.remove('flipped');
+                        sheet.style.zIndex = 30 - s;
+                    }
+                }
+
+                prevBtn.disabled = flippedSheetsCount === 0;
+                nextBtn.disabled = flippedSheetsCount === totalSheets;
+
+                // Update indicator text
+                if (flippedSheetsCount === 0) {
+                    indicator.textContent = "મુખપૃષ્ઠ (Cover)";
+                } else if (flippedSheetsCount === totalSheets) {
+                    indicator.textContent = "અંતિમ પૃષ્ઠ (Back Cover)";
+                } else {
+                    const leftP = pages[flippedSheetsCount * 2 - 1]?.title || "";
+                    const rightP = pages[flippedSheetsCount * 2]?.title || "";
+                    indicator.textContent = `${leftP}  |  ${rightP}`;
+                }
+
+                Array.from(dots).forEach((d, i) => {
+                    d.className = i === flippedSheetsCount
+                        ? 'w-5 h-2.5 rounded-full transition-all bg-amber-400'
+                        : 'w-2.5 h-2.5 rounded-full transition-all bg-stone-600 hover:bg-amber-300';
+                });
+            } else {
+                // Mobile Single Page Mode
+                bookContainer.style.transform = 'translateX(0%)';
+                spineShadow.classList.remove('visible');
+
+                for (let s = 0; s < totalSheets; s++) {
+                    const sheet = document.getElementById(`sheet-${s}`);
+                    const frontDiv = sheet.querySelector('.page-front');
+                    const pageIdx = Math.min(currentPage, pages.length - 1);
+
+                    if (s === 0) {
+                        sheet.classList.remove('flipped');
+                        sheet.style.zIndex = 20;
+                        frontDiv.innerHTML = pages[pageIdx].html + (!pages[pageIdx].isCover && !pages[pageIdx].isBackCover ? '<div class="corner-curl"></div>' : '');
+                        if (pageIdx === 7) renderQuiz();
+                    } else {
+                        sheet.style.zIndex = 1;
+                    }
+                }
+
+                prevBtn.disabled = currentPage === 0;
+                nextBtn.disabled = currentPage === pages.length - 1;
+                indicator.textContent = `${pages[currentPage].title} (${currentPage + 1}/${pages.length})`;
+
+                Array.from(dots).forEach((d, i) => {
+                    d.className = i === currentPage
+                        ? 'w-5 h-2.5 rounded-full transition-all bg-amber-400'
+                        : 'w-2.5 h-2.5 rounded-full transition-all bg-stone-600';
+                });
+            }
+        }
+
+        // ==========================================
+        // 6. VOCABULARY HIGHLIGHT INTERACTION
+        // ==========================================
+        function selectVocab(idx) {
+            playClickSound();
+            vocabData.forEach((_, i) => {
+                const el = document.getElementById(`vocab-card-${i}`);
+                if (!el) return;
+                if (i === idx) {
+                    el.classList.add('ring-2', 'ring-amber-500', 'bg-amber-50');
+                } else {
+                    el.classList.remove('ring-2', 'ring-amber-500', 'bg-amber-50');
+                }
+            });
+        }
+
+        // ==========================================
+        // 7. INTERACTIVE QUIZ LOGIC
+        // ==========================================
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        function renderQuiz() {
+            const container = document.getElementById('quizContentArea');
+            const scoreBadge = document.getElementById('quizScoreBadge');
+            if (!container) return;
+
+            if (scoreBadge) {
+                scoreBadge.textContent = `સ્કોર: ${quizScore} / ${quizQuestions.length}`;
+            }
+
+            if (currentQuizIdx >= quizQuestions.length) {
+                const percentage = Math.round((quizScore / quizQuestions.length) * 100);
+                let stars = percentage >= 80 ? '⭐⭐⭐' : percentage >= 50 ? '⭐⭐' : '⭐';
+                let msg = percentage >= 80 ? 'અદભુત! તમે પક્ષીઓના નિષ્ણાત છો!' : percentage >= 50 ? 'ખૂબ સરસ પ્રયત્ન!' : 'ફરીથી પાઠ વાંચીને પ્રયત્ન કરો!';
+
+                container.innerHTML = `
+                    <div class="bg-gradient-to-br from-emerald-50 to-amber-50 border-2 border-emerald-300 rounded-2xl p-5 text-center space-y-3 shadow-inner">
+                        <div class="text-4xl">${stars}</div>
+                        <h4 class="text-xl font-extrabold text-emerald-900">ક્વિઝ પૂર્ણ થઈ!</h4>
+                        <p class="text-2xl font-black text-amber-600">${quizScore} / ${quizQuestions.length} ગુણ</p>
+                        <p class="text-sm font-semibold text-stone-700">${msg}</p>
+                        <button onclick="resetQuiz()" class="mt-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md transition">
+                            🔄 ફરીથી રમો (Play Again)
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const qObj = quizQuestions[currentQuizIdx];
+            container.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center text-xs font-semibold text-stone-500">
+                        <span>પ્રશ્ન ${currentQuizIdx + 1} / ${quizQuestions.length}</span>
+                        <div class="w-28 h-2 bg-stone-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 transition-all" style="width: ${((currentQuizIdx + 1) / quizQuestions.length) * 100}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-stone-200 rounded-xl p-3 shadow-sm">
+                        <h4 class="text-sm sm:text-base font-bold text-stone-900 leading-snug">${qObj.q}</h4>
+                    </div>
+
+                    <div class="space-y-2" id="quizOptionsList">
+                        ${qObj.options.map((opt, idx) => `
+                            <button onclick="handleQuizAnswer(${idx})" id="quiz-opt-${idx}" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-white hover:bg-amber-50 border border-stone-300 text-xs sm:text-sm font-semibold text-stone-800 transition flex items-center justify-between shadow-sm">
+                                <span>${opt}</span>
+                                <span class="status-icon"></span>
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <div id="quizFeedbackBox" class="hidden rounded-xl p-2.5 text-xs font-medium"></div>
+
+                    <div class="flex justify-end">
+                        <button id="nextQuizBtn" onclick="nextQuizQuestion()" class="hidden px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow transition">
+                            આગળનો પ્રશ્ન ➔
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleQuizAnswer(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const qObj = quizQuestions[currentQuizIdx];
+            const isCorrect = selectedIdx === qObj.answer;
+
+            if (isCorrect) {
+                quizScore++;
+                playCorrectSound();
+            } else {
+                playWrongSound();
+            }
+
+            qObj.options.forEach((_, idx) => {
+                const btn = document.getElementById(`quiz-opt-${idx}`);
+                if (!btn) return;
+                btn.disabled = true;
+                if (idx === qObj.answer) {
+                    btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-emerald-100 border-2 border-emerald-600 text-xs sm:text-sm font-bold text-emerald-950 flex items-center justify-between";
+                    btn.querySelector('.status-icon').textContent = "✅";
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-xs sm:text-sm font-bold text-rose-950 flex items-center justify-between";
+                    btn.querySelector('.status-icon').textContent = "❌";
+                }
+            });
+
+            const fb = document.getElementById('quizFeedbackBox');
+            if (fb) {
+                fb.classList.remove('hidden');
+                fb.className = isCorrect
+                    ? "rounded-xl p-2.5 text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-900"
+                    : "rounded-xl p-2.5 text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900";
+                fb.innerHTML = `${isCorrect ? '🎉 સાચો જવાબ!' : '💡 સમજૂતી:'} ${qObj.explanation}`;
+            }
+
+            const scoreBadge = document.getElementById('quizScoreBadge');
+            if (scoreBadge) {
+                scoreBadge.textContent = `સ્કોર: ${quizScore} / ${quizQuestions.length}`;
+            }
+
+            const nextBtn = document.getElementById('nextQuizBtn');
+            if (nextBtn) {
+                nextBtn.classList.remove('hidden');
+                nextBtn.textContent = currentQuizIdx === quizQuestions.length - 1 ? "પરિણામ જુઓ 🏆" : "આગળનો પ્રશ્ન ➔";
+            }
+        }
+
+        function nextQuizQuestion() {
+            playClickSound();
+            currentQuizIdx++;
+            quizAnswered = false;
+            renderQuiz();
+        }
+
+        function resetQuiz() {
+            currentQuizIdx = 0;
+            quizScore = 0;
+            quizAnswered = false;
+            renderQuiz();
+        }
+
+        // ==========================================
+        // 8. KEYBOARD & TOUCH SWIPE NAVIGATION
+        // ==========================================
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextPage();
+            if (e.key === 'ArrowLeft') prevPage();
+        });
+
+        let touchStartX = 0;
+        const stage = document.getElementById('bookStage');
+        stage.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+
+        stage.addEventListener('touchend', (e) => {
+            const diff = e.changedTouches[0].screenX - touchStartX;
+            if (Math.abs(diff) > 50) {
+                if (diff < 0) nextPage();
+                else prevPage();
+            }
+        }, { passive: true });
+
+        let lastIsDesktop = window.innerWidth > 768;
+        window.addEventListener('resize', () => {
+            const nowIsDesktop = window.innerWidth > 768;
+            if (nowIsDesktop !== lastIsDesktop) {
+                lastIsDesktop = nowIsDesktop;
+                buildBook();
+            }
+        });
+
+        // Initialize on window load
+        window.onload = function () {
+            buildBook();
+        };
+    </script>
+</body>
+</html>
+``````html
+<!DOCTYPE html>
+<html lang="gu">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>પાઠ ૧૭: કેટલાંક પક્ષીઓની વિશેષતાઓ - 3D ફ્લિપબુક</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for crisp Gujarati Typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Vadodara:wght@400;500;600;700&family=Noto+Sans+Gujarati:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --paper-bg: #fdfbf7;
+            --paper-border: #e6dec8;
+            --book-cover: #1b4332;
+            --accent-gold: #d97706;
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans Gujarati', 'Hind Vadodara', sans-serif;
+            background: radial-gradient(circle at center, #5c4033 0%, #3b261d 60%, #241610 100%);
+            min-height: 100vh;
+            margin: 0;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Subtle wood grain texture overlay */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: repeating-linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0.02) 0px,
+                rgba(255, 255, 255, 0.02) 2px,
+                transparent 2px,
+                transparent 12px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* 3D Perspective Stage */
+        .book-stage {
+            perspective: 2400px;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            position: relative;
+            z-index: 10;
+        }
+
+        /* Book Wrapper */
+        .book-container {
+            position: relative;
+            width: 100%;
+            max-width: 960px;
+            height: 620px;
+            max-height: 78vh;
+            transition: transform 0.6s cubic-bezier(0.25, 0.8, 0.25, 1);
+            transform-style: preserve-3d;
+        }
+
+        @media (max-width: 768px) {
+            .book-container {
+                height: 76vh;
+                max-height: 680px;
+            }
+        }
+
+        /* Individual 3D Sheet (Front + Back) */
+        .sheet {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            transform-origin: left center;
+            transform-style: preserve-3d;
+            transition: transform 0.85s cubic-bezier(0.645, 0.045, 0.355, 1);
+            cursor: pointer;
+        }
+
+        /* Mobile Single-Page Adaptive Mode */
+        @media (max-width: 768px) {
+            .sheet {
+                width: 100%;
+                left: 0;
+                right: auto;
+                transform-origin: left center;
+            }
+        }
+
+        .sheet.flipped {
+            transform: rotateY(-180deg);
+        }
+
+        @media (max-width: 768px) {
+            .sheet.flipped {
+                transform: rotateY(-105deg) translateX(-15%);
+                opacity: 0;
+                pointer-events: none;
+            }
+        }
+
+        /* Front and Back Faces of a Sheet */
+        .page-face {
+            position: absolute;
+            inset: 0;
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+            background-color: var(--paper-bg);
+            background-image: 
+                radial-gradient(rgba(180, 160, 120, 0.12) 1px, transparent 0),
+                linear-gradient(to right, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.01) 6%, transparent 15%);
+            background-size: 20px 20px, 100% 100%;
+            border: 1px solid var(--paper-border);
+            overflow-y: auto;
+            overflow-x: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+        }
+
+        /* Front Face (Right Side in Desktop) */
+        .page-front {
+            border-radius: 4px 16px 16px 4px;
+            box-shadow: inset 12px 0 20px -10px rgba(0,0,0,0.18), 5px 8px 20px rgba(0,0,0,0.25);
+        }
+
+        /* Back Face (Left Side in Desktop when flipped) */
+        .page-back {
+            transform: rotateY(180deg);
+            border-radius: 16px 4px 4px 16px;
+            background-image: 
+                radial-gradient(rgba(180, 160, 120, 0.12) 1px, transparent 0),
+                linear-gradient(to left, rgba(0,0,0,0.06) 0%, rgba(0,0,0,0.01) 6%, transparent 15%);
+            box-shadow: inset -12px 0 20px -10px rgba(0,0,0,0.18), -5px 8px 20px rgba(0,0,0,0.25);
+        }
+
+        @media (max-width: 768px) {
+            .page-front {
+                border-radius: 14px;
+            }
+            .page-back {
+                display: none;
+            }
+        }
+
+        /* Center Spine Crease on Desktop */
+        .book-spine-shadow {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            left: 50%;
+            width: 32px;
+            transform: translateX(-50%);
+            background: linear-gradient(90deg, transparent 0%, rgba(0,0,0,0.18) 45%, rgba(0,0,0,0.32) 50%, rgba(0,0,0,0.18) 55%, transparent 100%);
+            pointer-events: none;
+            z-index: 50;
+            display: none;
+        }
+
+        @media (min-width: 769px) {
+            .book-spine-shadow.visible {
+                display: block;
+            }
+        }
+
+        /* Custom Scrollbar for Page Content */
+        .page-face::-webkit-scrollbar {
+            width: 5px;
+        }
+        .page-face::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .page-face::-webkit-scrollbar-thumb {
+            background: rgba(180, 150, 110, 0.4);
+            border-radius: 10px;
+        }
+
+        /* Hardcover Styling */
+        .hardcover-front {
+            background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 48%, #1b4332 100%);
+            border: 3px solid #d4a373;
+            color: #fefae0;
+            box-shadow: inset 16px 0 24px rgba(0,0,0,0.45), 0 18px 40px rgba(0,0,0,0.5);
+        }
+
+        .hardcover-back {
+            background: linear-gradient(135deg, #1b4332 0%, #2d6a4f 50%, #1b4332 100%);
+            border: 3px solid #d4a373;
+            color: #fefae0;
+        }
+
+        /* Page Corner Curl Hint */
+        .corner-curl {
+            position: absolute;
+            bottom: 0;
+            right: 0;
+            width: 34px;
+            height: 34px;
+            background: linear-gradient(135deg, transparent 48%, rgba(0,0,0,0.08) 50%, #f3ead3 54%, #e5d8b8 100%);
+            border-top-left-radius: 8px;
+            box-shadow: -2px -2px 5px rgba(0,0,0,0.08);
+            transition: all 0.25s ease;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        .page-front:hover .corner-curl {
+            width: 46px;
+            height: 46px;
+        }
+
+        /* Subtle Floating Animation for Illustrations */
+        @keyframes gentleFloat {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-4px); }
+        }
+        .float-anim {
+            animation: gentleFloat 3.5s ease-in-out infinite;
+        }
+
+        /* Card Interactive Hover */
+        .fact-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .fact-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(0,0,0,0.08);
+        }
+    </style>
+</head>
+<body class="text-stone-800">
+
+    <!-- Top Navigation Header -->
+    <header class="relative z-30 bg-stone-900/85 backdrop-blur-md border-b border-amber-500/30 text-amber-50 px-3 sm:px-6 py-2.5 shadow-lg">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-700 flex items-center justify-center shadow-md border border-emerald-300/40 text-lg">
+                    🦜
+                </div>
+                <div>
+                    <h1 class="text-sm sm:text-lg font-bold tracking-wide text-amber-200 leading-tight">
+                        પાઠ ૧૭ : કેટલાંક પક્ષીઓની વિશેષતાઓ
+                    </h1>
+                    <p class="text-[11px] sm:text-xs text-stone-300">તૈયાર કરનાર: <span class="text-amber-300 font-semibold">કીર્તિ પટેલ (Kirti Creations)</span> • ધોરણ ૮</p>
+                </div>
+            </div>
+
+            <!-- Quick Jump & Audio Controls -->
+            <div class="flex items-center gap-1.5 sm:gap-2">
+                <button onclick="goToPage(0)" class="px-2.5 py-1.5 rounded-lg bg-stone-800 hover:bg-stone-700 text-xs font-medium text-amber-100 border border-stone-600 transition" title="મુખપૃષ્ઠ">
+                    🏠 મુખપૃષ્ઠ
+                </button>
+                <button onclick="jumpToVocab()" class="px-2.5 py-1.5 rounded-lg bg-amber-700/80 hover:bg-amber-600 text-xs font-medium text-white border border-amber-400/30 transition" title="શબ્દાર્થ">
+                    📖 શબ્દાર્થ
+                </button>
+                <button onclick="jumpToQuiz()" class="px-2.5 py-1.5 rounded-lg bg-emerald-700/90 hover:bg-emerald-600 text-xs font-medium text-white border border-emerald-400/30 transition" title="ક્વિઝ રમો">
+                    🎯 ક્વિઝ
+                </button>
+                <button id="audioToggleBtn" onclick="toggleAudio()" class="p-2 rounded-lg bg-stone-800 hover:bg-stone-700 text-amber-300 border border-stone-600 transition flex items-center gap-1 text-xs font-semibold" title="અવાજ ચાલુ/બંધ કરો">
+                    <span id="audioIcon">🔊</span>
+                    <span class="hidden sm:inline" id="audioLabel">અવાજ ચાલુ</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main 3D Flipbook Area -->
+    <main class="book-stage" id="bookStage">
+        <div class="book-container" id="bookContainer">
+            <!-- Center Spine Shadow (visible when book is open on desktop) -->
+            <div class="book-spine-shadow" id="spineShadow"></div>
+            <!-- Sheets will be dynamically injected here by JS -->
+        </div>
+    </main>
+
+    <!-- Bottom Navigation Controls -->
+    <footer class="relative z-30 bg-stone-900/90 backdrop-blur-md border-t border-amber-500/30 px-4 py-2.5 text-amber-50">
+        <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+            <button id="prevBtn" onclick="prevPage()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md transition active:scale-95">
+                <span>◀</span>
+                <span>પાછળનું પાનું</span>
+            </button>
+
+            <!-- Page Dots & Indicator -->
+            <div class="flex flex-col items-center gap-1">
+                <div id="pageDots" class="flex items-center gap-1.5"></div>
+                <span id="pageIndicatorText" class="text-xs text-amber-200/90 font-medium">મુખપૃષ્ઠ</span>
+            </div>
+
+            <button id="nextBtn" onclick="nextPage()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold text-sm shadow-md transition active:scale-95">
+                <span>આગળનું પાનું</span>
+                <span>▶</span>
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        // ==========================================
+        // 1. WEB AUDIO API SOUND EFFECTS ENGINE
+        // ==========================================
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                audioCtx = new AudioContext();
+            }
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleAudio() {
+            isMuted = !isMuted;
+            const icon = document.getElementById('audioIcon');
+            const label = document.getElementById('audioLabel');
+            if (isMuted) {
+                icon.textContent = '🔇';
+                label.textContent = 'અવાજ બંધ';
+            } else {
+                icon.textContent = '🔊';
+                label.textContent = 'અવાજ ચાલુ';
+                initAudio();
+                playClickSound();
+            }
+        }
+
+        // Realistic Paper Page Flip Sound (Filtered White Noise + Soft Whoosh)
+        function playPageFlipSound() {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const duration = 0.42;
+                const bufferSize = audioCtx.sampleRate * duration;
+                const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+                const output = noiseBuffer.getChannelData(0);
+
+                // Generate shaped noise resembling paper friction
+                for (let i = 0; i < bufferSize; i++) {
+                    const progress = i / bufferSize;
+                    // Double rustle envelope (lift + settle)
+                    const env = Math.sin(progress * Math.PI) * (0.6 + 0.4 * Math.sin(progress * Math.PI * 3));
+                    output[i] = (Math.random() * 2 - 1) * env;
+                }
+
+                const whiteNoise = audioCtx.createBufferSource();
+                whiteNoise.buffer = noiseBuffer;
+
+                // Bandpass filter sweeping frequency to mimic paper air movement
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.Q.value = 1.4;
+                const now = audioCtx.currentTime;
+                filter.frequency.setValueAtTime(550, now);
+                filter.frequency.exponentialRampToValueAtTime(1600, now + 0.18);
+                filter.frequency.exponentialRampToValueAtTime(650, now + duration);
+
+                const gainNode = audioCtx.createGain();
+                gainNode.gain.setValueAtTime(0.01, now);
+                gainNode.gain.linearRampToValueAtTime(0.32, now + 0.12);
+                gainNode.gain.exponentialRampToValueAtTime(0.005, now + duration);
+
+                whiteNoise.connect(filter);
+                filter.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                whiteNoise.start(now);
+                whiteNoise.stop(now + duration);
+            } catch (e) {
+                // Ignore audio block errors before user interaction
+            }
+        }
+
+        // Gentle Click Sound
+        function playClickSound() {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(520, now);
+                osc.frequency.exponentialRampToValueAtTime(280, now + 0.06);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.06);
+            } catch (e) {}
+        }
+
+        // Quiz Correct Chime
+        function playCorrectSound() {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                [523.25, 659.25, 783.99].forEach((freq, idx) => {
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now + idx * 0.09);
+                    gain.gain.setValueAtTime(0.16, now + idx * 0.09);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.09 + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now + idx * 0.09);
+                    osc.stop(now + idx * 0.09 + 0.35);
+                });
+            } catch (e) {}
+        }
+
+        // Quiz Wrong Sound
+        function playWrongSound() {
+            if (isMuted) return;
+            try {
+                initAudio();
+                const now = audioCtx.currentTime;
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.linearRampToValueAtTime(160, now + 0.25);
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.25);
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // 2. CUSTOM SVG BIRD ILLUSTRATIONS & INFOGRAPHICS
+        // ==========================================
+        const SVGs = {
+            coverBird: `
+                <svg viewBox="0 0 240 160" class="w-48 sm:w-56 h-auto mx-auto float-anim drop-shadow-lg">
+                    <defs>
+                        <linearGradient id="wingGrad" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stop-color="#f59e0b"/>
+                            <stop offset="50%" stop-color="#10b981"/>
+                            <stop offset="100%" stop-color="#3b82f6"/>
+                        </linearGradient>
+                    </defs>
+                    <!-- Decorative Branch & Leaves -->
+                    <path d="M20 135 Q120 120 220 138" stroke="#92400e" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <ellipse cx="55" cy="122" rx="14" ry="6" transform="rotate(-25 55 122)" fill="#34d399"/>
+                    <ellipse cx="185" cy="124" rx="15" ry="6" transform="rotate(20 185 124)" fill="#10b981"/>
+                    <!-- Tail Feathers -->
+                    <path d="M85 95 L40 128 L58 134 L95 102 Z" fill="#0284c7"/>
+                    <path d="M85 98 L48 138 L66 140 L98 104 Z" fill="#059669"/>
+                    <!-- Bird Body -->
+                    <ellipse cx="122" cy="86" rx="36" ry="26" transform="rotate(-15 122 86)" fill="#fbbf24"/>
+                    <path d="M92 84 C105 60, 145 58, 156 76 C140 94, 110 98, 92 84 Z" fill="url(#wingGrad)"/>
+                    <!-- Head -->
+                    <circle cx="152" cy="58" r="18" fill="#10b981"/>
+                    <!-- Crest -->
+                    <path d="M148 41 Q142 26 134 30 Q144 35 145 42" fill="#f59e0b"/>
+                    <path d="M153 40 Q152 24 144 26 Q150 33 150 41" fill="#ef4444"/>
+                    <!-- Eye & Beak -->
+                    <circle cx="157" cy="55" r="4" fill="#fff"/>
+                    <circle cx="158" cy="55" r="2" fill="#111"/>
+                    <path d="M169 54 L188 60 L168 65 Z" fill="#f97316"/>
+                    <!-- Feet -->
+                    <path d="M118 110 L115 127 M130 108 L128 126" stroke="#78350f" stroke-width="3" stroke-linecap="round"/>
+                </svg>
+            `,
+            kiwi: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <ellipse cx="52" cy="52" rx="28" ry="22" fill="#78350f"/>
+                    <ellipse cx="48" cy="50" rx="22" ry="16" fill="#92400e"/>
+                    <circle cx="75" cy="42" r="13" fill="#78350f"/>
+                    <circle cx="79" cy="39" r="2.5" fill="#fff"/>
+                    <circle cx="80" cy="39" r="1.3" fill="#000"/>
+                    <!-- Long thin beak -->
+                    <path d="M87 43 L116 58 L86 47 Z" fill="#fde68a"/>
+                    <!-- Legs -->
+                    <path d="M46 72 L44 84 M58 72 L60 84" stroke="#d97706" stroke-width="3" stroke-linecap="round"/>
+                    <text x="14" y="22" font-size="10" fill="#065f46" font-weight="bold">🇳🇿 NZ</text>
+                </svg>
+            `,
+            puffin: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Body -->
+                    <ellipse cx="55" cy="54" rx="20" ry="25" fill="#1e293b"/>
+                    <ellipse cx="60" cy="56" rx="14" ry="20" fill="#ffffff"/>
+                    <!-- Head -->
+                    <circle cx="62" cy="28" r="14" fill="#1e293b"/>
+                    <circle cx="65" cy="28" r="9" fill="#f1f5f9"/>
+                    <circle cx="65" cy="26" r="2.2" fill="#0f172a"/>
+                    <!-- Colorful Parrot-like Beak -->
+                    <path d="M73 24 Q92 24 90 34 Q78 37 72 33 Z" fill="#f97316"/>
+                    <path d="M73 24 L80 24 L79 34 L72 33 Z" fill="#3b82f6"/>
+                    <line x1="82" y1="24" x2="81" y2="35" stroke="#fde047" stroke-width="2"/>
+                    <!-- Orange Feet -->
+                    <path d="M50 78 L46 86 L55 86 Z M62 78 L60 86 L69 86 Z" fill="#ea580c"/>
+                </svg>
+            `,
+            hawk: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Soaring Wings -->
+                    <path d="M10 25 Q45 10 62 42 L35 52 Z" fill="#78350f"/>
+                    <path d="M110 20 Q75 10 62 42 L88 50 Z" fill="#92400e"/>
+                    <!-- Body -->
+                    <ellipse cx="62" cy="48" rx="12" ry="22" transform="rotate(20 62 48)" fill="#fef3c7"/>
+                    <circle cx="70" cy="28" r="9" fill="#78350f"/>
+                    <path d="M78 27 L86 31 L77 33 Z" fill="#f59e0b"/>
+                    <circle cx="72" cy="27" r="2" fill="#000"/>
+                    <!-- Wind streaks -->
+                    <line x1="12" y1="62" x2="34" y2="62" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                    <line x1="18" y1="70" x2="42" y2="70" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/>
+                </svg>
+            `,
+            toucan: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Black Body -->
+                    <ellipse cx="44" cy="54" rx="18" ry="24" fill="#0f172a"/>
+                    <!-- Yellow Chest -->
+                    <path d="M46 34 C58 34, 62 54, 48 60 C40 54, 40 40, 46 34 Z" fill="#facc15"/>
+                    <circle cx="50" cy="30" r="12" fill="#0f172a"/>
+                    <circle cx="53" cy="28" r="3" fill="#38bdf8"/>
+                    <circle cx="53" cy="28" r="1.5" fill="#000"/>
+                    <!-- Giant Colorful Beak -->
+                    <path d="M60 22 Q106 20 108 36 Q84 40 60 35 Z" fill="#f97316"/>
+                    <path d="M60 22 Q85 20 95 25 L60 27 Z" fill="#84cc16"/>
+                    <path d="M98 25 Q107 28 108 36 L96 36 Z" fill="#ef4444"/>
+                </svg>
+            `,
+            ostrich: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Fluffy Black & White Body -->
+                    <ellipse cx="48" cy="48" rx="22" ry="16" fill="#1e293b"/>
+                    <path d="M26 48 Q20 42 28 38 Q24 54 32 56 Z" fill="#f8fafc"/>
+                    <!-- Long Neck & Small Head -->
+                    <path d="M66 44 L76 14" stroke="#fda4af" stroke-width="5" stroke-linecap="round"/>
+                    <circle cx="77" cy="13" r="6" fill="#fda4af"/>
+                    <path d="M82 12 L91 14 L82 16 Z" fill="#f59e0b"/>
+                    <circle cx="78" cy="12" r="1.5" fill="#000"/>
+                    <!-- Long Running Legs -->
+                    <path d="M44 62 L36 84 M54 62 L64 84" stroke="#fda4af" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>
+            `,
+            owl: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <ellipse cx="60" cy="52" rx="22" ry="26" fill="#92400e"/>
+                    <ellipse cx="60" cy="56" rx="15" ry="18" fill="#fef3c7"/>
+                    <!-- Ear tufts -->
+                    <path d="M42 30 L38 18 L50 26 Z M78 30 L82 18 L70 26 Z" fill="#78350f"/>
+                    <!-- Big Binocular Eyes -->
+                    <circle cx="51" cy="36" r="9" fill="#fde047" stroke="#78350f" stroke-width="2"/>
+                    <circle cx="69" cy="36" r="9" fill="#fde047" stroke="#78350f" stroke-width="2"/>
+                    <circle cx="51" cy="36" r="4" fill="#000"/>
+                    <circle cx="69" cy="36" r="4" fill="#000"/>
+                    <path d="M57 42 L63 42 L60 49 Z" fill="#f59e0b"/>
+                </svg>
+            `,
+            anhinga: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Water Ripples -->
+                    <path d="M15 72 Q60 66 105 72" stroke="#0284c7" stroke-width="3" fill="none"/>
+                    <path d="M25 80 Q60 75 95 80" stroke="#38bdf8" stroke-width="2" fill="none"/>
+                    <!-- Submerged Body Hint -->
+                    <ellipse cx="42" cy="70" rx="18" ry="8" fill="#1e293b" opacity="0.75"/>
+                    <!-- S-Shaped Snake Neck -->
+                    <path d="M52 68 C50 50, 74 48, 68 30 C65 22, 74 18, 82 18" stroke="#1e293b" stroke-width="5.5" fill="none" stroke-linecap="round"/>
+                    <path d="M82 16 L102 18 L82 21 Z" fill="#eab308"/>
+                    <circle cx="80" cy="17" r="1.5" fill="#fff"/>
+                </svg>
+            `,
+            sarus: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Tallest Flying Bird -->
+                    <ellipse cx="52" cy="44" rx="18" ry="11" fill="#cbd5e1"/>
+                    <path d="M68 42 Q76 26 72 14" stroke="#cbd5e1" stroke-width="4.5" fill="none"/>
+                    <!-- Red Head & Upper Neck -->
+                    <circle cx="72" cy="13" r="5.5" fill="#ef4444"/>
+                    <path d="M77 12 L94 14 L77 15 Z" fill="#64748b"/>
+                    <!-- Very Long Legs -->
+                    <path d="M48 54 L46 86 M56 54 L58 86" stroke="#f43f5e" stroke-width="2.5"/>
+                    <!-- Height Scale -->
+                    <line x1="16" y1="10" x2="16" y2="86" stroke="#059669" stroke-width="2" stroke-dasharray="3,2"/>
+                    <text x="20" y="22" font-size="9" fill="#059669" font-weight="bold">સૌથી ઊંચું</text>
+                </svg>
+            `,
+            woodpecker: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Tree Trunk -->
+                    <rect x="82" y="8" width="22" height="76" rx="4" fill="#78350f"/>
+                    <line x1="90" y1="12" x2="90" y2="80" stroke="#451a03" stroke-width="2"/>
+                    <!-- Bird Clinging to Trunk -->
+                    <ellipse cx="64" cy="48" rx="12" ry="18" transform="rotate(15 64 48)" fill="#1e293b"/>
+                    <path d="M58 40 L66 56" stroke="#fff" stroke-width="4"/>
+                    <circle cx="67" cy="28" r="9" fill="#1e293b"/>
+                    <!-- Red Crest -->
+                    <path d="M60 22 Q64 12 72 20 Z" fill="#ef4444"/>
+                    <!-- Sharp Chisel Beak hitting wood -->
+                    <path d="M75 27 L86 28 L75 31 Z" fill="#94a3b8"/>
+                    <circle cx="70" cy="26" r="1.8" fill="#fff"/>
+                </svg>
+            `,
+            penguin: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Ice platform -->
+                    <ellipse cx="60" cy="80" rx="44" ry="8" fill="#bae6fd"/>
+                    <!-- Penguin -->
+                    <ellipse cx="52" cy="52" rx="17" ry="24" fill="#0f172a"/>
+                    <ellipse cx="54" cy="54" rx="11" ry="19" fill="#ffffff"/>
+                    <circle cx="52" cy="26" r="12" fill="#0f172a"/>
+                    <path d="M62 25 L72 28 L62 30 Z" fill="#f97316"/>
+                    <circle cx="56" cy="24" r="2" fill="#fff"/>
+                    <!-- Pebble Gift on Ground -->
+                    <ellipse cx="82" cy="76" rx="7" ry="4.5" fill="#64748b"/>
+                    <text x="76" y="64" font-size="12">❤️</text>
+                </svg>
+            `,
+            hummingbird: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Hibiscus Flower -->
+                    <circle cx="92" cy="54" r="14" fill="#f43f5e"/>
+                    <circle cx="92" cy="54" r="5" fill="#fde047"/>
+                    <path d="M92 68 L92 86" stroke="#16a34a" stroke-width="3"/>
+                    <!-- Tiny Hummingbird -->
+                    <ellipse cx="44" cy="44" rx="12" ry="8" transform="rotate(-25 44 44)" fill="#10b981"/>
+                    <circle cx="54" cy="36" r="7" fill="#059669"/>
+                    <path d="M40 38 L22 22 L36 42 Z" fill="#34d399" opacity="0.8"/>
+                    <!-- Long Needle Beak -->
+                    <line x1="60" y1="38" x2="86" y2="50" stroke="#1e293b" stroke-width="2"/>
+                    <circle cx="56" cy="35" r="1.5" fill="#fff"/>
+                </svg>
+            `,
+            swift: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Scythe-shaped Fast Wings -->
+                    <path d="M18 52 Q55 15 96 22 Q65 36 52 52 Z" fill="#334155"/>
+                    <path d="M36 50 L14 68 L44 58 Z" fill="#1e293b"/>
+                    <ellipse cx="58" cy="46" rx="18" ry="7" transform="rotate(-18 58 46)" fill="#475569"/>
+                    <!-- Speed Lines & 200 km/h Badge -->
+                    <line x1="10" y1="24" x2="36" y2="24" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="6" y1="34" x2="28" y2="34" stroke="#f97316" stroke-width="2.5" stroke-linecap="round"/>
+                    <rect x="56" y="64" width="58" height="20" rx="6" fill="#dc2626"/>
+                    <text x="85" y="77" text-anchor="middle" font-size="10" fill="#fff" font-weight="bold">200 km/h</text>
+                </svg>
+            `,
+            swan: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Lake -->
+                    <path d="M10 74 Q60 68 110 74" stroke="#38bdf8" stroke-width="3" fill="none"/>
+                    <!-- Graceful White Swan -->
+                    <ellipse cx="50" cy="58" rx="24" ry="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+                    <path d="M70 54 C84 44, 72 22, 84 20" stroke="#ffffff" stroke-width="6" fill="none" stroke-linecap="round"/>
+                    <path d="M84 19 L94 22 L84 24 Z" fill="#1e293b"/>
+                    <!-- Musical Notes for Whistling -->
+                    <text x="94" y="20" font-size="13" fill="#0284c7">🎵</text>
+                    <rect x="14" y="12" width="58" height="18" rx="6" fill="#0284c7"/>
+                    <text x="43" y="24" text-anchor="middle" font-size="9.5" fill="#fff" font-weight="bold">25,000+ પીંછાં</text>
+                </svg>
+            `,
+            weaver: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Tree Branch -->
+                    <path d="M15 16 Q65 12 108 20" stroke="#78350f" stroke-width="4" fill="none"/>
+                    <!-- Hanging Woven Bottle Nest -->
+                    <path d="M72 16 L72 28" stroke="#d97706" stroke-width="2.5"/>
+                    <ellipse cx="72" cy="46" rx="16" ry="20" fill="#eab308"/>
+                    <rect x="67" y="62" width="10" height="16" rx="4" fill="#ca8a04"/>
+                    <!-- Weaver Bird -->
+                    <circle cx="38" cy="44" r="11" fill="#facc15"/>
+                    <circle cx="42" cy="40" r="8" fill="#1e293b"/>
+                    <path d="M49 40 L58 42 L49 44 Z" fill="#475569"/>
+                </svg>
+            `,
+            tailorbird: `
+                <svg viewBox="0 0 120 90" class="w-24 h-20 flex-shrink-0">
+                    <!-- Two Large Green Leaves Stitched Together -->
+                    <path d="M62 18 C88 20, 96 58, 72 78 C52 60, 48 32, 62 18 Z" fill="#16a34a"/>
+                    <path d="M82 20 C104 28, 102 64, 74 78 C66 56, 68 34, 82 20 Z" fill="#22c55e"/>
+                    <!-- Stitches -->
+                    <line x1="68" y1="32" x2="78" y2="34" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="67" y1="44" x2="77" y2="46" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="68" y1="56" x2="77" y2="58" stroke="#fef08a" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Tailorbird with Needle Beak -->
+                    <ellipse cx="32" cy="46" rx="13" ry="9" fill="#84cc16"/>
+                    <circle cx="42" cy="38" r="8" fill="#65a30d"/>
+                    <path d="M38 31 Q43 28 47 32 Z" fill="#dc2626"/>
+                    <path d="M49 38 L64 38 L49 41 Z" fill="#1e293b"/>
+                </svg>
+            `
+        };
+
+        // ==========================================
+        // 3. LESSON DATA (ALL 18 FACTS, VOCAB & QUIZ)
+        // ==========================================
+        const vocabData = [
+            { gu: "ઘ્રાણેન્દ્રિય", en: "Sense of Smell", desc: "સૂંઘવાની શક્તિ ધરાવતું અંગ (પક્ષીઓમાં આ સૌથી નબળી હોય છે)." },
+            { gu: "સિરિંક્સ (Syrinx)", en: "Vocal Organ of Birds", desc: "પક્ષીઓના ગળામાં આવેલું અવાજ ઉત્પન્ન કરતું ખાસ અંગ." },
+            { gu: "પ્રત્યક્ષ છાપ", en: "Direct Impression / Emblem", desc: "સીધી ઓળખ અથવા પ્રતીક (કિવી ન્યૂ ઝીલેન્ડની ઓળખ છે)." },
+            { gu: "ઉષ્ણ કટિબંધ", en: "Tropical Zone", desc: "પૃથ્વીનો ગરમ અને ભેજવાળો પ્રદેશ જ્યાં ટોઉકાન જેવા પક્ષીઓ રહે છે." },
+            { gu: "દૂરબીન", en: "Binoculars", desc: "દૂરની વસ્તુ નજીક અને સ્પષ્ટ દેખાડતું સાધન (ઘુવડની દ્રષ્ટિ દૂરબીન જેવી હોય છે)." },
+            { gu: "પ્રજાતિ", en: "Species", desc: "એકસરખા લક્ષણો ધરાવતો સજીવોનો સમૂહ (સારસ બગલાની એક પ્રજાતિ છે)." },
+            { gu: "જીવનસાથી", en: "Life Partner / Mate", desc: "પેંગ્વિન પક્ષી પગ પાસે કાંકરા મૂકીને પોતાના સાથીની પસંદગી કરે છે." },
+            { gu: "સુગરી", en: "Weaver Bird", desc: "ઘાસના તણખલાં ગૂંથીને અત્યંત સુંદર અને મજબૂત માળો બનાવતું પક્ષી." }
+        ];
+
+        const quizQuestions = [
+            {
+                q: "૧. પક્ષીઓની સૌથી નબળી ઈન્દ્રિય કઈ છે?",
+                options: ["દ્રષ્ટિ (આંખ)", "ઘ્રાણેન્દ્રિય (સૂંઘવાની શક્તિ)", "શ્રવણ (સાંભળવાની શક્તિ)", "સ્પર્શ"],
+                answer: 1,
+                explanation: "ઘ્રાણેન્દ્રિય પક્ષીઓની સૌથી નબળી ઈન્દ્રિય છે."
+            },
+            {
+                q: "૨. પક્ષીઓનું અવાજ ઉત્પન્ન કરતું અંગ કયું છે?",
+                options: ["સિરિંક્સ (Syrinx)", "કંઠનળી", "જીભ", "ચાંચ"],
+                answer: 0,
+                explanation: "સિરિંક્સ (Syrinx) એ પક્ષીઓનું અવાજ ઉત્પન્ન કરતું ખાસ અંગ છે."
+            },
+            {
+                q: "૩. કયું પક્ષી 'દરિયાઈ પોપટ' તરીકે પણ જાણીતું છે?",
+                options: ["કિવી", "પફિન (Puffin)", "સારસ", "હંસ"],
+                answer: 1,
+                explanation: "પફિન (Puffin) નામનું પક્ષી તેની રંગબેરંગી ચાંચને કારણે 'દરિયાઈ પોપટ' તરીકે ઓળખાય છે."
+            },
+            {
+                q: "૪. વિશ્વનું સૌથી મોટું પક્ષી કયું છે જે ઊડી શકતું નથી?",
+                options: ["સારસ", "બાજ", "શાહમૃગ (Ostrich)", "ઘુવડ"],
+                answer: 2,
+                explanation: "શાહમૃગ સૌથી મોટું પક્ષી છે, તે ઊડી શકતું નથી પરંતુ ખૂબ ઝડપથી દોડી શકે છે."
+            },
+            {
+                q: "૫. કયું પક્ષી 'સ્નેઇક બર્ડ' (Snake Bird) તરીકે ઓળખાય છે?",
+                options: ["ટોઉકાન", "અનહિંગા (Anhinga)", "લક્કડખોદ", "દરજીડો"],
+                answer: 1,
+                explanation: "અનહિંગા નામનું પક્ષી સાપ જેવી લાંબી ડોક ધરાવતું હોવાથી સ્નેઇક બર્ડ કહેવાય છે."
+            },
+            {
+                q: "૬. ભારતમાં જોવા મળતી કઈ બગલાની પ્રજાતિ વિશ્વમાં સૌથી ઊંચી અને લાંબી છે?",
+                options: ["સારસ (Sarus Crane)", "હંસ", "બતક", "કિવી"],
+                answer: 0,
+                explanation: "ભારતમાં જોવા મળતું સારસ પક્ષી વિશ્વનાં ઊડતાં પક્ષીઓમાં સૌથી ઊંચું અને લાંબું છે."
+            },
+            {
+                q: "૭. કયું પક્ષી તેના જીવનસાથીની પસંદગી તેના પગ પાસે કાંકરા મૂકીને કરે છે?",
+                options: ["સુગરી", "પેંગ્વિન", "ઘુવડ", "હર્મિંગબર્ડ"],
+                answer: 1,
+                explanation: "પેંગ્વિન તેના જીવનસાથીને પસંદ કરવા તેના પગ પાસે સુંદર કાંકરા મૂકે છે."
+            },
+            {
+                q: "૮. સૌથી વધુ ઝડપથી (કલાકના ૨૦૦ કિમી) ઊડતું પક્ષી કયું છે?",
+                options: ["બાજ", "સ્વિફ્ટ (Swift)", "હર્મિંગબર્ડ", "ટોઉકાન"],
+                answer: 1,
+                explanation: "સ્વિફ્ટ નામનું પક્ષી કલાકના ૨૦૦ કિમીની ઝડપે ઊડી શકે છે."
+            },
+            {
+                q: "૯. સીટી વગાડતા હંસ (Whistling Swan)ને લગભગ કેટલાં પીંછાં હોય છે?",
+                options: ["૫,૦૦૦ કરતાં વધારે", "૧૦,૦૦૦ કરતાં વધારે", "૨૫,૦૦૦ કરતાં વધારે", "૧,૦૦૦ કરતાં વધારે"],
+                answer: 2,
+                explanation: "સીટી વગાડતા હંસને સૌથી વધારે એટલે કે લગભગ ૨૫,૦૦૦ કરતાં વધારે પીંછાં હોય છે."
+            },
+            {
+                q: "૧૦. કપડાં સીવે તેમ પાંદડાંમાં કાણાં પાડી, પાંદડાં સીવીને માળો કોણ બનાવે છે?",
+                options: ["સુગરી", "લક્કડખોદ", "દરજીડો (Tailorbird)", "પફિન"],
+                answer: 2,
+                explanation: "દરજીડો પાંદડાંમાં કાણાં પાડીને તેને સીવીને પોતાનો સુંદર માળો બનાવે છે."
+            }
+        ];
+
+        // ==========================================
+        // 4. FLIPBOOK PAGES CONTENT BUILDER
+        // ==========================================
+        // Each logical page (0 to 8) maps cleanly to both Desktop (2-page spread) & Mobile (1-page view)
+        const pages = [
+            // Page 0: Cover Page
+            {
+                title: "મુખપૃષ્ઠ",
+                isCover: true,
+                html: `
+                    <div class="hardcover-front h-full w-full p-5 sm:p-8 flex flex-col justify-between items-center text-center relative overflow-hidden">
+                        <div class="w-full flex justify-between items-center text-amber-300/90 text-xs font-semibold border-b border-amber-400/30 pb-2">
+                            <span>ધોરણ ૮ • સામાન્ય જ્ઞાન</span>
+                            <span class="bg-amber-500/20 px-2.5 py-0.5 rounded-full border border-amber-400/40">Kirti Creations</span>
+                        </div>
+
+                        <div class="my-auto space-y-2.5">
+                            <div class="inline-block px-3 py-1 rounded-full bg-emerald-950/70 border border-emerald-400/40 text-emerald-200 text-xs font-medium">
+                                ✨ ઈન્ટરેક્ટિવ 3D ફ્લિપબુક & ઈન્ફોગ્રાફિક
+                            </div>
+                            <h2 class="text-2xl sm:text-4xl font-extrabold text-amber-200 drop-shadow leading-snug">
+                                કેટલાંક પક્ષીઓની<br/>વિશેષતાઓ
+                            </h2>
+                            <p class="text-xs sm:text-sm text-emerald-100/90 max-w-xs mx-auto">
+                                પૃથ્વી પરના અનોખા પક્ષીઓની અદભુત ખાસિયતો, ચિત્રો, શબ્દાર્થ અને ક્વિઝ સાથે!
+                            </p>
+                            ${SVGs.coverBird}
+                            <div class="bg-emerald-950/80 border border-amber-400/40 rounded-xl px-4 py-2 inline-block shadow-md">
+                                <p class="text-xs sm:text-sm font-bold text-amber-300">તૈયાર કરનાર: કીર્તિ પટેલ (Kirti Creations)</p>
+                                <p class="text-[11px] text-emerald-200">Class Teacher: Kirti Patel</p>
+                            </div>
+                        </div>
+
+                        <div class="w-full space-y-1.5">
+                            <button onclick="event.stopPropagation(); nextPage();" class="w-full sm:w-auto px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-stone-950 font-extrabold text-sm sm:text-base shadow-lg transform transition hover:scale-105 active:scale-95 flex items-center justify-center gap-2 mx-auto">
+                                <span>વાંચવાનું શરૂ કરો</span>
+                                <span>📖➔</span>
+                            </button>
+                            <p class="text-[11px] text-amber-200/75">નવનીત સામાન્ય જ્ઞાન : ભાગ ૮ • પાના નં. ૩૪</p>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 1: Points 1 to 4
+            {
+                title: "પાનું ૧ (મુદ્દા ૧-૪)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-emerald-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-lg">
+                                    પક્ષીઓની શારીરિક વિશેષતાઓ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૧</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <!-- Fact 1 -->
+                                <div class="fact-card bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-full bg-amber-500 text-white font-bold flex items-center justify-center flex-shrink-0 shadow-sm">૧</div>
+                                    <div class="text-xs sm:text-sm font-medium text-stone-800">
+                                        <span class="font-bold text-amber-900">ઘ્રાણેન્દ્રિય (સૂંઘવાની શક્તિ)</span> પક્ષીઓની સૌથી નબળી ઈન્દ્રિય છે.
+                                    </div>
+                                </div>
+
+                                <!-- Fact 2 -->
+                                <div class="fact-card bg-sky-50/90 border border-sky-200 rounded-xl p-2.5 flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-full bg-sky-600 text-white font-bold flex items-center justify-center flex-shrink-0 shadow-sm">૨</div>
+                                    <div class="text-xs sm:text-sm font-medium text-stone-800">
+                                        <span class="font-bold text-sky-900">સિરિંક્સ (Syrinx)</span> એ પક્ષીઓનું અવાજ ઉત્પન્ન કરતું ખાસ અંગ છે. 🎶
+                                    </div>
+                                </div>
+
+                                <!-- Fact 3: Kiwi -->
+                                <div class="fact-card bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૩</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-emerald-800 bg-emerald-200/70 px-2 py-0.5 rounded mb-1">કિવી (Kiwi)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">કિવી નામનું પક્ષી <span class="font-bold text-emerald-900">ન્યૂ ઝીલેન્ડની</span> પ્રત્યક્ષ છાપ ઊભી કરે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.kiwi}
+                                </div>
+
+                                <!-- Fact 4: Puffin -->
+                                <div class="fact-card bg-orange-50/90 border border-orange-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-orange-500 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૪</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-orange-800 bg-orange-200/70 px-2 py-0.5 rounded mb-1">પફિન (Puffin)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">પફિન નામનું પક્ષી <span class="font-bold text-orange-900">'દરિયાઈ પોપટ'</span> તરીકે પણ જાણીતું છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.puffin}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+                            <span>ક્લાસ ટીચર: કીર્તિ પટેલ</span>
+                            <span>પાનું ફેરવવા ક્લિક કરો ➔</span>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 2: Points 5 to 8
+            {
+                title: "પાનું ૨ (મુદ્દા ૫-૮)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-amber-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-800 bg-amber-100 px-2.5 py-1 rounded-lg">
+                                    શિકારી અને અનોખા પક્ષીઓ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૨</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <!-- Fact 5: Hawk -->
+                                <div class="fact-card bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-amber-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૫</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded mb-1">બાજ (Hawk)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">બાજ પક્ષી <span class="font-bold text-amber-900">ઊડતાં ઊડતાં જ</span> નાનાં પક્ષીઓનો શિકાર કરે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.hawk}
+                                </div>
+
+                                <!-- Fact 6: Toucan -->
+                                <div class="fact-card bg-lime-50/90 border border-lime-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-lime-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૬</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-lime-900 bg-lime-200/70 px-2 py-0.5 rounded mb-1">ટોઉકાન (Toucan)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">ઉષ્ણ કટિબંધના ચળકતા રંગવાળા ટોઉકાન પક્ષીને <span class="font-bold text-lime-900">મોટી ચાંચ</span> હોય છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.toucan}
+                                </div>
+
+                                <!-- Fact 7: Ostrich -->
+                                <div class="fact-card bg-rose-50/90 border border-rose-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-rose-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૭</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-rose-900 bg-rose-200/70 px-2 py-0.5 rounded mb-1">શાહમૃગ (Ostrich)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800"><span class="font-bold text-rose-900">સૌથી મોટું પક્ષી</span> છે, પરંતુ ઊડી શકતું નથી. તે ઝડપથી દોડી શકે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.ostrich}
+                                </div>
+
+                                <!-- Fact 8: Owl -->
+                                <div class="fact-card bg-indigo-50/90 border border-indigo-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-indigo-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૮</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-indigo-900 bg-indigo-200/70 px-2 py-0.5 rounded mb-1">ઘુવડ (Owl)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">ઘુવડને <span class="font-bold text-indigo-900">દૂરબીન જેવી દ્રષ્ટિ</span> અને સાંભળવાની તીવ્ર શક્તિ હોય છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.owl}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+                            <span>Kirti Creations</span>
+                            <span>પાનું ફેરવવા ક્લિક કરો ➔</span>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 3: Points 9 to 12
+            {
+                title: "પાનું ૩ (મુદ્દા ૯-૧૨)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-teal-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-teal-800 bg-teal-100 px-2.5 py-1 rounded-lg">
+                                    અનોખા નામ અને કદ ધરાવતા પક્ષીઓ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૩</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <!-- Fact 9: Anhinga -->
+                                <div class="fact-card bg-cyan-50/90 border border-cyan-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-cyan-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૯</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-cyan-900 bg-cyan-200/70 px-2 py-0.5 rounded mb-1">અનહિંગા (Anhinga)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">અનહિંગા નામનું પક્ષી <span class="font-bold text-cyan-900">'સ્નેઇક બર્ડ'</span> તરીકે પણ ઓળખાય છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.anhinga}
+                                </div>
+
+                                <!-- Fact 10: Sarus Crane -->
+                                <div class="fact-card bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-emerald-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૦</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-emerald-900 bg-emerald-200/70 px-2 py-0.5 rounded mb-1">સારસ (Sarus Crane)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">ભારતમાં જોવા મળતી બગલાઓની આ પ્રજાતિ વિશ્વનાં પક્ષીઓમાં <span class="font-bold text-emerald-900">સૌથી ઊંચી અને લાંબી</span> છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.sarus}
+                                </div>
+
+                                <!-- Fact 11: Woodpecker -->
+                                <div class="fact-card bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-amber-700 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૧</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-amber-900 bg-amber-200/70 px-2 py-0.5 rounded mb-1">લક્કડખોદ (Woodpecker)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">લક્કડખોદ લાકડાને લાગેલી <span class="font-bold text-amber-900">ઊધઈને કાબૂમાં લેવામાં</span> મદદરૂપ થાય છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.woodpecker}
+                                </div>
+
+                                <!-- Fact 12: Voice recognition -->
+                                <div class="fact-card bg-purple-50/90 border border-purple-200 rounded-xl p-2.5 flex items-center gap-3">
+                                    <div class="w-9 h-9 rounded-full bg-purple-600 text-white font-bold flex items-center justify-center flex-shrink-0 shadow-sm">૧૨</div>
+                                    <div class="text-xs sm:text-sm font-medium text-stone-800">
+                                        સામાન્ય રીતે પક્ષીઓ એકબીજાને <span class="font-bold text-purple-900">અવાજથી ઓળખે છે.</span> 🗣️🐦
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+                            <span>ક્લાસ ટીચર: કીર્તિ પટેલ</span>
+                            <span>પાનું ફેરવવા ક્લિક કરો ➔</span>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 4: Points 13 to 16
+            {
+                title: "પાનું ૪ (મુદ્દા ૧૩-૧૬)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-sky-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-sky-800 bg-sky-100 px-2.5 py-1 rounded-lg">
+                                    અદભુત આદતો અને ઝડપ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૪</span>
+                            </div>
+
+                            <div class="space-y-2.5">
+                                <!-- Fact 13: Penguin -->
+                                <div class="fact-card bg-sky-50/90 border border-sky-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-sky-700 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૩</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-sky-900 bg-sky-200/70 px-2 py-0.5 rounded mb-1">પેંગ્વિન (Penguin)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">તેના જીવનસાથીની પસંદગી તેના <span class="font-bold text-sky-900">પગ પાસે કાંકરા મૂકીને</span> કરે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.penguin}
+                                </div>
+
+                                <!-- Fact 14: Hummingbird -->
+                                <div class="fact-card bg-pink-50/90 border border-pink-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-pink-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૪</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-pink-900 bg-pink-200/70 px-2 py-0.5 rounded mb-1">હર્મિંગબર્ડ (Hummingbird)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">હર્મિંગબર્ડ <span class="font-bold text-pink-900">જગતનું સૌથી નાનું પક્ષી</span> છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.hummingbird}
+                                </div>
+
+                                <!-- Fact 15: Swift -->
+                                <div class="fact-card bg-red-50/90 border border-red-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-red-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૫</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-red-900 bg-red-200/70 px-2 py-0.5 rounded mb-1">સ્વિફ્ટ (Swift)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">સૌથી વધુ ઝડપથી ઊડે છે. તે <span class="font-bold text-red-900">કલાકના ૨૦૦ કિમીની ઝડપે</span> ઊડી શકે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.swift}
+                                </div>
+
+                                <!-- Fact 16: Whistling Swan -->
+                                <div class="fact-card bg-blue-50/90 border border-blue-200 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                                    <div class="flex items-start gap-2.5">
+                                        <div class="w-8 h-8 rounded-full bg-blue-600 text-white font-bold flex items-center justify-center flex-shrink-0 mt-0.5">૧૬</div>
+                                        <div>
+                                            <span class="inline-block text-[11px] font-bold text-blue-900 bg-blue-200/70 px-2 py-0.5 rounded mb-1">સીટી વગાડતા હંસ (Whistling Swan)</span>
+                                            <p class="text-xs sm:text-sm font-medium text-stone-800">સૌથી વધારે પીંછાં હોય છે (<span class="font-bold text-blue-900">લગભગ ૨૫,૦૦૦ કરતાં વધારે</span>).</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.swan}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center text-[11px] text-stone-500 pt-2 border-t border-stone-200/70">
+                            <span>Kirti Creations</span>
+                            <span>પાનું ફેરવવા ક્લિક કરો ➔</span>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 5: Points 17 and 18 (Master Nest Builders)
+            {
+                title: "પાનું ૫ (મુદ્દા ૧૭-૧૮)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-emerald-600/30 pb-2 mb-4">
+                                <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2.5 py-1 rounded-lg">
+                                    કલાકાર માળા બનાવનાર પક્ષીઓ
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૫</span>
+                            </div>
+
+                            <div class="space-y-4">
+                                <!-- Fact 17: Weaver Bird -->
+                                <div class="fact-card bg-yellow-50/95 border-2 border-yellow-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-yellow-600 text-white font-bold flex items-center justify-center flex-shrink-0 shadow">૧૭</div>
+                                        <div>
+                                            <span class="inline-block text-xs font-bold text-yellow-900 bg-yellow-200 px-2.5 py-0.5 rounded-md mb-1.5">સુગરી (Weaver Bird)</span>
+                                            <p class="text-sm sm:text-base font-semibold text-stone-800 leading-relaxed">
+                                                પક્ષી જગતમાં <span class="text-yellow-800 font-extrabold underline decoration-yellow-400">સુગરી ઉત્તમ માળો</span> બનાવે છે.
+                                            </p>
+                                            <p class="text-xs text-stone-600 mt-1">તે ઘાસના તણખલાં ગૂંથીને લટકતો સુંદર માળો તૈયાર કરે છે.</p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.weaver}
+                                </div>
+
+                                <!-- Fact 18: Tailorbird -->
+                                <div class="fact-card bg-green-50/95 border-2 border-green-300 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                    <div class="flex items-start gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-green-600 text-white font-bold flex items-center justify-center flex-shrink-0 shadow">૧૮</div>
+                                        <div>
+                                            <span class="inline-block text-xs font-bold text-green-900 bg-green-200 px-2.5 py-0.5 rounded-md mb-1.5">દરજીડો (Tailorbird)</span>
+                                            <p class="text-sm sm:text-base font-semibold text-stone-800 leading-relaxed">
+                                                દરજી કપડાં સીવે તેમ દરજીડો <span class="text-green-800 font-extrabold underline decoration-green-400">પાંદડાંમાં કાણાં પાડી, પાંદડાં સીવીને</span> પોતાનો માળો બનાવે છે.
+                                            </p>
+                                        </div>
+                                    </div>
+                                    ${SVGs.tailorbird}
+                                </div>
+                            </div>
+                        </div>
+                        <div class="bg-amber-100/70 border border-amber-300 rounded-xl p-2.5 text-center">
+                            <p class="text-xs sm:text-sm font-bold text-amber-900">🌟 પાઠના તમામ ૧૮ મુદ્દા પૂર્ણ થયા! આગળ શબ્દાર્થ અને ક્વિઝ જુઓ.</p>
+                            <p class="text-[11px] text-amber-800 mt-0.5">સંકલન: કીર્તિ પટેલ (Class Teacher: Kirti Patel)</p>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 6: Vocabulary (શબ્દાર્થ)
+            {
+                title: "પાનું ૬ (શબ્દાર્થ)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between" onclick="event.stopPropagation()">
+                        <div>
+                            <div class="flex items-center justify-between border-b-2 border-amber-600/30 pb-2 mb-3">
+                                <span class="text-xs font-bold uppercase tracking-wider text-amber-900 bg-amber-200/80 px-2.5 py-1 rounded-lg">
+                                    📖 શબ્દાર્થ (Vocabulary Glossary)
+                                </span>
+                                <span class="text-xs font-bold text-stone-500">પાનું ૬</span>
+                            </div>
+                            <p class="text-xs text-stone-600 mb-2.5">કોઈપણ શબ્દ પર ક્લિક કરીને તેનો અર્થ અને અંગ્રેજી નામ જુઓ:</p>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2" id="vocabGrid">
+                                ${vocabData.map((item, idx) => `
+                                    <div onclick="selectVocab(${idx})" id="vocab-card-${idx}" class="cursor-pointer bg-white hover:bg-amber-50 border border-stone-200 rounded-xl p-2.5 transition shadow-sm">
+                                        <div class="flex items-center justify-between">
+                                            <span class="font-bold text-sm text-emerald-900">${item.gu}</span>
+                                            <span class="text-[11px] font-semibold text-amber-700 bg-amber-100 px-2 py-0.5 rounded">${item.en}</span>
+                                        </div>
+                                        <p class="text-xs text-stone-600 mt-1 leading-snug">${item.desc}</p>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="mt-2 text-center">
+                            <button onclick="nextPage()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
+                                હવે ઈન્ટરેક્ટિવ ક્વિઝ રમો 🎯➔
+                            </button>
+                        </div>
+                    </div>
+                `
+            },
+            // Page 7: Interactive Quiz
+            {
+                title: "પાનું ૭ (ક્વિઝ)",
+                html: `
+                    <div class="p-4 sm:p-6 flex flex-col h-full justify-between" onclick="event.stopPropagation()">
+                        <div class="flex items-center justify-between border-b-2 border-emerald-600/30 pb-2 mb-2">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-900 bg-emerald-200/80 px-2.5 py-1 rounded-lg">
+                                🎯 વિદ્યાર્થીઓ માટે ઈન્ટરેક્ટિવ ક્વિઝ
+                            </span>
+                            <span id="quizScoreBadge" class="text-xs font-bold bg-amber-500 text-white px-2.5 py-0.5 rounded-full shadow-sm">
+                                સ્કોર: 0 / ${quizQuestions.length}
+                            </span>
+                        </div>
+
+                        <!-- Dynamic Quiz Container -->
+                        <div id="quizContentArea" class="flex-1 flex flex-col justify-center"></div>
+                    </div>
+                `
+            },
+            // Page 8: Back Cover
+            {
+                title: "અંતિમ પૃષ્ઠ",
+                isBackCover: true,
+                html: `
+                    <div class="hardcover-back h-full w-full p-6 sm:p-8 flex flex-col justify-between items-center text-center">
+                        <div class="w-full flex justify-between items-center text-amber-300/80 text-xs font-semibold border-b border-amber-400/30 pb-2">
+                            <span>નવનીત સામાન્ય જ્ઞાન : ભાગ ૮</span>
+                            <span>Kirti Creations</span>
+                        </div>
+
+                        <div class="my-auto space-y-4">
+                            <div class="text-5xl">🦉🦜🦩🐧</div>
+                            <h3 class="text-2xl sm:text-3xl font-extrabold text-amber-200">ખૂબ સરસ!</h3>
+                            <p class="text-sm text-emerald-100 max-w-sm mx-auto leading-relaxed">
+                                તમે "પાઠ ૧૭ : કેટલાંક પક્ષીઓની વિશેષતાઓ" નો સફળતાપૂર્વક અભ્યાસ કર્યો છે.
+                            </p>
+                            <div class="bg-emerald-950/80 border border-amber-400/40 rounded-xl px-5 py-2.5 inline-block shadow-md">
+                                <p class="text-sm font-bold text-amber-300">તૈયાર કરનાર: કીર્તિ પટેલ</p>
+                                <p class="text-xs text-emerald-200">Class Teacher: Kirti Patel • Kirti Creations</p>
+                            </div>
+                            <div class="flex flex-wrap justify-center gap-3 pt-2">
+                                <button onclick="event.stopPropagation(); goToPage(0);" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-stone-950 font-bold text-sm shadow-lg transition">
+                                    🔄 ફરીથી વાંચો
+                                </button>
+                                <button onclick="event.stopPropagation(); jumpToQuiz();" class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg border border-emerald-300/40 transition">
+                                    🎯 ક્વિઝ ફરી રમો
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="text-xs text-amber-200/75">
+                            © Kirti Creations • ક્લાસ ટીચર: કીર્તિ પટેલ
+                        </div>
+                    </div>
+                `
+            }
+        ];
+
+        // ==========================================
+        // 5. 3D FLIPBOOK STATE & RENDERING ENGINE
+        // ==========================================
+        let currentPage = 0; // 0 to pages.length - 1
+        const bookContainer = document.getElementById('bookContainer');
+        const spineShadow = document.getElementById('spineShadow');
+
+        // Pair pages into physical 3D sheets for Desktop (2 pages per sheet: front & back)
+        // While keeping mobile seamless!
+        // Physical Sheets:
+        // Sheet 0: Front = Page 0 (Cover), Back = Page 1
+        // Sheet 1: Front = Page 2, Back = Page 3
+        // Sheet 2: Front = Page 4, Back = Page 5
+        // Sheet 3: Front = Page 6 (Vocab), Back = Page 7 (Quiz)
+        // Sheet 4: Front = Page 8 (Back Cover), Back = Decorative Endpaper
+        const totalSheets = Math.ceil(pages.length / 2);
+
+        function buildBook() {
+            // Clear existing sheets except spineShadow
+            Array.from(bookContainer.querySelectorAll('.sheet')).forEach(el => el.remove());
+
+            for (let s = 0; s < totalSheets; s++) {
+                const frontPageIdx = s * 2;
+                const backPageIdx = s * 2 + 1;
+
+                const sheet = document.createElement('div');
+                sheet.className = 'sheet';
+                sheet.id = `sheet-${s}`;
+                sheet.style.zIndex = totalSheets - s;
+
+                // Front Face
+                const frontDiv = document.createElement('div');
+                frontDiv.className = 'page-face page-front';
+                frontDiv.innerHTML = pages[frontPageIdx].html + (!pages[frontPageIdx].isCover && !pages[frontPageIdx].isBackCover ? '<div class="corner-curl"></div>' : '');
+                frontDiv.addEventListener('click', () => {
+                    if (window.innerWidth > 768) {
+                        flipSheetForward(s);
+                    } else {
+                        nextPage();
+                    }
+                });
+
+                // Back Face
+                const backDiv = document.createElement('div');
+                backDiv.className = 'page-face page-back';
+                if (pages[backPageIdx]) {
+                    backDiv.innerHTML = pages[backPageIdx].html;
+                } else {
+                    backDiv.innerHTML = `<div class="hardcover-back h-full w-full flex items-center justify-center text-amber-200/40 text-sm">પાઠ ૧૭ સમાપ્ત</div>`;
+                }
+                backDiv.addEventListener('click', () => {
+                    if (window.innerWidth > 768) {
+                        flipSheetBackward(s);
+                    }
+                });
+
+                sheet.appendChild(frontDiv);
+                sheet.appendChild(backDiv);
+                bookContainer.appendChild(sheet);
+            }
+
+            buildDots();
+            renderQuiz();
+            updateBookView(false);
+        }
+
+        function buildDots() {
+            const dotsContainer = document.getElementById('pageDots');
+            dotsContainer.innerHTML = '';
+            const count = window.innerWidth > 768 ? totalSheets + 1 : pages.length;
+            for (let i = 0; i < count; i++) {
+                const dot = document.createElement('button');
+                dot.className = 'w-2.5 h-2.5 rounded-full transition-all bg-stone-600 hover:bg-amber-400';
+                dot.onclick = () => {
+                    if (window.innerWidth > 768) {
+                        setDesktopSheetPosition(i);
+                    } else {
+                        goToPage(i);
+                    }
+                };
+                dotsContainer.appendChild(dot);
+            }
+        }
+
+        // Desktop: number of flipped sheets (0 = closed front cover, totalSheets = closed back cover)
+        let flippedSheetsCount = 0;
+
+        function flipSheetForward(sheetIndex) {
+            if (flippedSheetsCount === sheetIndex && flippedSheetsCount < totalSheets) {
+                flippedSheetsCount++;
+                playPageFlipSound();
+                updateBookView(true);
+            }
+        }
+
+        function flipSheetBackward(sheetIndex) {
+            if (flippedSheetsCount === sheetIndex + 1 && flippedSheetsCount > 0) {
+                flippedSheetsCount--;
+                playPageFlipSound();
+                updateBookView(true);
+            }
+        }
+
+        function setDesktopSheetPosition(targetFlippedCount) {
+            if (targetFlippedCount === flippedSheetsCount) return;
+            flippedSheetsCount = Math.max(0, Math.min(totalSheets, targetFlippedCount));
+            playPageFlipSound();
+            updateBookView(true);
+        }
+
+        function nextPage() {
+            if (window.innerWidth > 768) {
+                if (flippedSheetsCount < totalSheets) {
+                    flippedSheetsCount++;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            } else {
+                if (currentPage < pages.length - 1) {
+                    currentPage++;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            }
+        }
+
+        function prevPage() {
+            if (window.innerWidth > 768) {
+                if (flippedSheetsCount > 0) {
+                    flippedSheetsCount--;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            } else {
+                if (currentPage > 0) {
+                    currentPage--;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            }
+        }
+
+        function goToPage(pageIdx) {
+            if (window.innerWidth > 768) {
+                const targetSheet = Math.ceil(pageIdx / 2);
+                setDesktopSheetPosition(targetSheet);
+            } else {
+                if (currentPage !== pageIdx) {
+                    currentPage = pageIdx;
+                    playPageFlipSound();
+                    updateBookView(true);
+                }
+            }
+        }
+
+        function jumpToVocab() {
+            if (window.innerWidth > 768) {
+                setDesktopSheetPosition(3); // Shows Page 5 (left) & Page 6 Vocab (right)
+            } else {
+                goToPage(6);
+            }
+        }
+
+        function jumpToQuiz() {
+            resetQuiz();
+            if (window.innerWidth > 768) {
+                setDesktopSheetPosition(4); // Shows Page 7 Quiz (left) & Page 8 Back Cover (right)
+            } else {
+                goToPage(7);
+            }
+        }
+
+        function updateBookView() {
+            const isDesktop = window.innerWidth > 768;
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const indicator = document.getElementById('pageIndicatorText');
+            const dots = document.getElementById('pageDots').children;
+
+            if (isDesktop) {
+                // Center the cover when closed on desktop
+                if (flippedSheetsCount === 0) {
+                    bookContainer.style.transform = 'translateX(-25%)';
+                    spineShadow.classList.remove('visible');
+                } else if (flippedSheetsCount === totalSheets) {
+                    bookContainer.style.transform = 'translateX(25%)';
+                    spineShadow.classList.remove('visible');
+                } else {
+                    bookContainer.style.transform = 'translateX(0%)';
+                    spineShadow.classList.add('visible');
+                }
+
+                for (let s = 0; s < totalSheets; s++) {
+                    const sheet = document.getElementById(`sheet-${s}`);
+                    if (s < flippedSheetsCount) {
+                        sheet.classList.add('flipped');
+                        sheet.style.zIndex = 10 + s;
+                    } else {
+                        sheet.classList.remove('flipped');
+                        sheet.style.zIndex = 30 - s;
+                    }
+                }
+
+                prevBtn.disabled = flippedSheetsCount === 0;
+                nextBtn.disabled = flippedSheetsCount === totalSheets;
+
+                // Update indicator text
+                if (flippedSheetsCount === 0) {
+                    indicator.textContent = "મુખપૃષ્ઠ (Cover)";
+                } else if (flippedSheetsCount === totalSheets) {
+                    indicator.textContent = "અંતિમ પૃષ્ઠ (Back Cover)";
+                } else {
+                    const leftP = pages[flippedSheetsCount * 2 - 1]?.title || "";
+                    const rightP = pages[flippedSheetsCount * 2]?.title || "";
+                    indicator.textContent = `${leftP}  |  ${rightP}`;
+                }
+
+                Array.from(dots).forEach((d, i) => {
+                    d.className = i === flippedSheetsCount
+                        ? 'w-5 h-2.5 rounded-full transition-all bg-amber-400'
+                        : 'w-2.5 h-2.5 rounded-full transition-all bg-stone-600 hover:bg-amber-300';
+                });
+            } else {
+                // Mobile Single Page Mode
+                bookContainer.style.transform = 'translateX(0%)';
+                spineShadow.classList.remove('visible');
+
+                for (let s = 0; s < totalSheets; s++) {
+                    const sheet = document.getElementById(`sheet-${s}`);
+                    const frontDiv = sheet.querySelector('.page-front');
+                    const pageIdx = Math.min(currentPage, pages.length - 1);
+
+                    if (s === 0) {
+                        sheet.classList.remove('flipped');
+                        sheet.style.zIndex = 20;
+                        frontDiv.innerHTML = pages[pageIdx].html + (!pages[pageIdx].isCover && !pages[pageIdx].isBackCover ? '<div class="corner-curl"></div>' : '');
+                        if (pageIdx === 7) renderQuiz();
+                    } else {
+                        sheet.style.zIndex = 1;
+                    }
+                }
+
+                prevBtn.disabled = currentPage === 0;
+                nextBtn.disabled = currentPage === pages.length - 1;
+                indicator.textContent = `${pages[currentPage].title} (${currentPage + 1}/${pages.length})`;
+
+                Array.from(dots).forEach((d, i) => {
+                    d.className = i === currentPage
+                        ? 'w-5 h-2.5 rounded-full transition-all bg-amber-400'
+                        : 'w-2.5 h-2.5 rounded-full transition-all bg-stone-600';
+                });
+            }
+        }
+
+        // ==========================================
+        // 6. VOCABULARY HIGHLIGHT INTERACTION
+        // ==========================================
+        function selectVocab(idx) {
+            playClickSound();
+            vocabData.forEach((_, i) => {
+                const el = document.getElementById(`vocab-card-${i}`);
+                if (!el) return;
+                if (i === idx) {
+                    el.classList.add('ring-2', 'ring-amber-500', 'bg-amber-50');
+                } else {
+                    el.classList.remove('ring-2', 'ring-amber-500', 'bg-amber-50');
+                }
+            });
+        }
+
+        // ==========================================
+        // 7. INTERACTIVE QUIZ LOGIC
+        // ==========================================
+        let currentQuizIdx = 0;
+        let quizScore = 0;
+        let quizAnswered = false;
+
+        function renderQuiz() {
+            const container = document.getElementById('quizContentArea');
+            const scoreBadge = document.getElementById('quizScoreBadge');
+            if (!container) return;
+
+            if (scoreBadge) {
+                scoreBadge.textContent = `સ્કોર: ${quizScore} / ${quizQuestions.length}`;
+            }
+
+            if (currentQuizIdx >= quizQuestions.length) {
+                const percentage = Math.round((quizScore / quizQuestions.length) * 100);
+                let stars = percentage >= 80 ? '⭐⭐⭐' : percentage >= 50 ? '⭐⭐' : '⭐';
+                let msg = percentage >= 80 ? 'અદભુત! તમે પક્ષીઓના નિષ્ણાત છો!' : percentage >= 50 ? 'ખૂબ સરસ પ્રયત્ન!' : 'ફરીથી પાઠ વાંચીને પ્રયત્ન કરો!';
+
+                container.innerHTML = `
+                    <div class="bg-gradient-to-br from-emerald-50 to-amber-50 border-2 border-emerald-300 rounded-2xl p-5 text-center space-y-3 shadow-inner">
+                        <div class="text-4xl">${stars}</div>
+                        <h4 class="text-xl font-extrabold text-emerald-900">ક્વિઝ પૂર્ણ થઈ!</h4>
+                        <p class="text-2xl font-black text-amber-600">${quizScore} / ${quizQuestions.length} ગુણ</p>
+                        <p class="text-sm font-semibold text-stone-700">${msg}</p>
+                        <button onclick="resetQuiz()" class="mt-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-md transition">
+                            🔄 ફરીથી રમો (Play Again)
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            const qObj = quizQuestions[currentQuizIdx];
+            container.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center text-xs font-semibold text-stone-500">
+                        <span>પ્રશ્ન ${currentQuizIdx + 1} / ${quizQuestions.length}</span>
+                        <div class="w-28 h-2 bg-stone-200 rounded-full overflow-hidden">
+                            <div class="h-full bg-emerald-500 transition-all" style="width: ${((currentQuizIdx + 1) / quizQuestions.length) * 100}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white border border-stone-200 rounded-xl p-3 shadow-sm">
+                        <h4 class="text-sm sm:text-base font-bold text-stone-900 leading-snug">${qObj.q}</h4>
+                    </div>
+
+                    <div class="space-y-2" id="quizOptionsList">
+                        ${qObj.options.map((opt, idx) => `
+                            <button onclick="handleQuizAnswer(${idx})" id="quiz-opt-${idx}" class="w-full text-left px-3.5 py-2.5 rounded-xl bg-white hover:bg-amber-50 border border-stone-300 text-xs sm:text-sm font-semibold text-stone-800 transition flex items-center justify-between shadow-sm">
+                                <span>${opt}</span>
+                                <span class="status-icon"></span>
+                            </button>
+                        `).join('')}
+                    </div>
+
+                    <div id="quizFeedbackBox" class="hidden rounded-xl p-2.5 text-xs font-medium"></div>
+
+                    <div class="flex justify-end">
+                        <button id="nextQuizBtn" onclick="nextQuizQuestion()" class="hidden px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow transition">
+                            આગળનો પ્રશ્ન ➔
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleQuizAnswer(selectedIdx) {
+            if (quizAnswered) return;
+            quizAnswered = true;
+
+            const qObj = quizQuestions[currentQuizIdx];
+            const isCorrect = selectedIdx === qObj.answer;
+
+            if (isCorrect) {
+                quizScore++;
+                playCorrectSound();
+            } else {
+                playWrongSound();
+            }
+
+            qObj.options.forEach((_, idx) => {
+                const btn = document.getElementById(`quiz-opt-${idx}`);
+                if (!btn) return;
+                btn.disabled = true;
+                if (idx === qObj.answer) {
+                    btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-emerald-100 border-2 border-emerald-600 text-xs sm:text-sm font-bold text-emerald-950 flex items-center justify-between";
+                    btn.querySelector('.status-icon').textContent = "✅";
+                } else if (idx === selectedIdx && !isCorrect) {
+                    btn.className = "w-full text-left px-3.5 py-2.5 rounded-xl bg-rose-100 border-2 border-rose-500 text-xs sm:text-sm font-bold text-rose-950 flex items-center justify-between";
+                    btn.querySelector('.status-icon').textContent = "❌";
+                }
+            });
+
+            const fb = document.getElementById('quizFeedbackBox');
+            if (fb) {
+                fb.classList.remove('hidden');
+                fb.className = isCorrect
+                    ? "rounded-xl p-2.5 text-xs font-semibold bg-emerald-50 border border-emerald-300 text-emerald-900"
+                    : "rounded-xl p-2.5 text-xs font-semibold bg-rose-50 border border-rose-300 text-rose-900";
+                fb.innerHTML = `${isCorrect ? '🎉 સાચો જવાબ!' : '💡 સમજૂતી:'} ${qObj.explanation}`;
+            }
+
+            const scoreBadge = document.getElementById('quizScoreBadge');
+            if (scoreBadge) {
+                scoreBadge.textContent = `સ્કોર: ${quizScore} / ${quizQuestions.length}`;
+            }
+
+            const nextBtn = document.getElementById('nextQuizBtn');
+            if (nextBtn) {
+                nextBtn.classList.remove('hidden');
+                nextBtn.textContent = currentQuizIdx === quizQuestions.length - 1 ? "પરિણામ જુઓ 🏆" : "આગળનો પ્રશ્ન ➔";
+            }
+        }
+
+        function nextQuizQuestion() {
+            playClickSound();
+            currentQuizIdx++;
+            quizAnswered = false;
+            renderQuiz();
+        }
+
+        function resetQuiz() {
+            currentQuizIdx = 0;
+            quizScore = 0;
+            quizAnswered = false;
+            renderQuiz();
+        }
+
+        // ==========================================
+        // 8. KEYBOARD & TOUCH SWIPE NAVIGATION
+        // ==========================================
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') nextPage();
+            if (e.key === 'ArrowLeft') prevPage();
+        });
+
+        let touchStartX = 0;
+        const stage = document.getElementById('bookStage');
+        stage.addEventListener('touchstart', (e) => {
+            touchStartX = e.changedTouches[0].screenX;
+        }, { passive: true });
+
+        stage.addEventListener('touchend', (e) => {
+            const diff = e.changedTouches[0].screenX - touchStartX;
+            if (Math.abs(diff) > 50) {
+                if (diff < 0) nextPage();
+                else prevPage();
+            }
+        }, { passive: true });
+
+        let lastIsDesktop = window.innerWidth > 768;
+        window.addEventListener('resize', () => {
+            const nowIsDesktop = window.innerWidth > 768;
+            if (nowIsDesktop !== lastIsDesktop) {
+                lastIsDesktop = nowIsDesktop;
+                buildBook();
+            }
+        });
+
+        // Initialize on window load
+        window.onload = function () {
+            buildBook();
+        };
+    </script>
+</body>
+</html>
